@@ -30,9 +30,11 @@ async function api(fn,args,quiet){
   if(!window.API_URL)throw new Error('config.js에 Apps Script 주소를 넣어 주세요.');
   if(!quiet){active++;$('bar').hidden=false}
   try{
-    let r;
-    try{r=await (await fetch(window.API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn,args})})).json()}
-    catch(e){const x=new Error('인터넷 연결을 확인해 주세요.');x.offline=true;throw x}
+    let r,res,txt;
+    try{res=await fetch(window.API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn,args})});txt=await res.text()}
+    catch(e){const x=new Error('서버에 연결하지 못했습니다. 인터넷 또는 Apps Script 주소(config.js)를 확인해 주세요.');x.offline=true;throw x}
+    try{r=JSON.parse(txt)}
+    catch(e){const why=String(txt).replace(/<style[\s\S]*?<\/style>|<script[\s\S]*?<\/script>|<[^>]*>/g,' ').replace(/\s+/g,' ').trim().slice(0,140);const x=new Error('서버 응답이 올바르지 않습니다 ('+res.status+'): '+(why||'빈 응답'));x.offline=true;throw x}
     if(!r.ok){if(r.error==='AUTH'){lock();throw new Error('다시 로그인해 주세요.')}throw new Error(r.error)}
     return r.data;
   }finally{if(!quiet&&!--active)$('bar').hidden=true}
