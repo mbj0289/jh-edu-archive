@@ -13,13 +13,13 @@
 <link rel="stylesheet" href="app.css">
 </head><body>
 <div id="bar" hidden></div>
-<form id="login" hidden>
+<div id="login" hidden>
   <img src="icons/icon.svg" alt="" width="84" height="84">
   <h1>중흥교회<br><small>교육부</small></h1>
-  <input type="password" id="pw" placeholder="비밀번호" aria-label="비밀번호" autocomplete="current-password" required>
-  <button class="primary" id="enter">들어가기</button>
+  <p class="lead">교사는 구글 계정으로 로그인해 주세요.</p>
+  <div id="gbtn"></div>
   <p id="loginmsg" role="alert"></p>
-</form>
+</div>
 <div id="app" hidden>
   <aside id="side"><div class="brand"><img src="icons/icon.svg" alt="" width="52" height="52"><b>중흥교회</b><span>교육부</span></div><nav id="menu"></nav></aside>
   <div id="shade" hidden></div>
@@ -32,5 +32,6 @@
 <div id="toast" role="status" hidden></div>
 <div id="print"></div>
 <script src="config.js"></script>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
 <script src="app.js"></script>
 </body></html>
