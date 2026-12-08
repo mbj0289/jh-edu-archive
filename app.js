@@ -94,13 +94,19 @@ async function getFile(kind,id){const hit=await cget('file:'+id);if(hit)return h
   const r=await call('download',kind,id),f={name:r.name,blob:new Blob([bytesOf(r.data)],{type:r.type})};if(f.blob.size<8e6)cset('file:'+id,f);return f}
 function saveBlob(blob,name){const a=el('a',{href:URL.createObjectURL(blob),download:name});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
 let ready=null; /* 받은 파일: 눌러서 저장 */
-async function fetchFile(kind,id){try{const f=await getFile(kind,id);if(ready)URL.revokeObjectURL(ready.url);ready={...f,url:URL.createObjectURL(f.blob),page};render();scrollTo(0,0)}catch(e){toast(e.message)}}
+async function fetchFile(kind,id){try{const f=await getFile(kind,id);if(ready)URL.revokeObjectURL(ready.url);ready={...f,kind,id,url:URL.createObjectURL(f.blob),page};render();scrollTo(0,0)}catch(e){toast(e.message)}}
 function readyCard(){if(!ready||ready.page!==page)return null;const img=/^image\//.test(ready.blob.type),file=new File([ready.blob],ready.name,{type:ready.blob.type});
   return el('div',{className:'card saved'},el('div',{className:'name'},icon('file'),el('span',{className:'grow'},ready.name),el('button',{type:'button',className:'x','aria-label':'닫기',onclick:()=>{ready=null;render()}},icon('close'))),
+    ready.kind==='photos'||ready.kind==='scores'?el('div',{className:'row'},twice(ready.kind==='photos'?'이 사진 삭제':'이 악보 삭제',()=>removeReady())):null,
     img?el('img',{src:ready.url,alt:ready.name}):null,
     el('div',{className:'row'},el('a',{className:'dl',href:ready.url,download:ready.name},icon('download'),'기기에 저장하기'),
       navigator.canShare?.({files:[file]})?el('button',{type:'button',className:'ghost',onclick:()=>navigator.share({files:[file]}).catch(()=>{})},icon('share'),'공유'):null),
-    img?muted('아이폰은 사진을 길게 눌러 사진 앱에 저장할 수도 있습니다.'):null)}
+    img?muted('아이폰은 사진을 길게 눌러 사진 앱에 저장할 수도 있습니다.'):null,
+    null)}
+async function removeReady(){const r=ready;if(!r)return;ready=null;
+  try{if(r.kind==='scores'){const s=D.scores.find(x=>x.fileId===r.id);if(s)change('deleteItem','scores',s.id)}
+    else{await call('deletePhoto',r.id);const L=drive.photos.list[cur('photos')];if(L)L.files=L.files.filter(f=>f.id!==r.id);toast('사진을 삭제했습니다.');render();openFolder('photos')}}
+  catch(e){toast(e.message)}render()}
 
 /* 이미지를 JPEG로 (긴 변 max 픽셀, 흰 배경, 휴대폰 사진 방향 반영) */
 async function toJpeg(blob,max=2200,q=.88){const url=URL.createObjectURL(blob);
@@ -134,7 +140,7 @@ function dayStat(t,d){const p=presentOn(d),list=people(t).filter(s=>s.active!=='
 const bySchool=list=>[...DEPTS,'교사','부서 미지정'].map(g=>[g,list.filter(s=>school(s)===g)]).filter(([,l])=>l.length);
 
 /* ---------- 화면 ---------- */
-const PAGES={home:['home','대시보드'],att:['check','출석 체크'],log:['chart','누적 기록'],visits:['phone','전화 심방'],classes:['list','반 명단'],assign:['people','교사 반 배정'],roster:['people','전체 명단'],prayers:['mic','대표기도'],requests:['pray','기도제목'],cal:['cal','캘린더'],sermons:['book','설교'],scores:['music','찬양 악보'],minutes:['pen','회의록'],files:['folder','자료실'],photos:['photo','사진첩'],settings:['gear','설정'],worship:['church','예배'],care:['heart','심방·기도'],members:['people','명단']};
+const PAGES={home:['home','대시보드'],att:['check','출석 체크'],log:['chart','누적 기록'],visits:['phone','전화 심방'],classes:['list','반 명단'],assign:['people','교사 반 배정'],roster:['people','전체 명단'],prayers:['pray','대표기도'],requests:['pray','기도제목'],cal:['cal','캘린더'],sermons:['book','설교'],scores:['music','찬양 악보'],minutes:['pen','회의록'],files:['folder','자료실'],photos:['photo','사진첩'],settings:['gear','설정'],worship:['church','예배'],care:['heart','심방·기도'],members:['people','명단']};
 const GROUPS={worship:{items:[['prayers','mic','대표기도','이번 주 대표기도 순서'],['scores','music','찬양 악보','날짜별 악보 업로드 · PDF 저장 · 출력'],['sermons','book','설교','제목 · 성경 본문 · 첨부 파일']]},
  care:{items:[['visits','phone','전화 심방','결석 · 특별 심방 확인과 심방 내용'],['requests','pray','기도제목','학생 · 교사 기도제목']]},
  members:{items:[['roster','people','전체 명단','학교급별 학생 · 교사 명단'],['classes','list','반 명단','학년 · 이름 · 학생/학부모 전화번호'],['assign','people','교사 반 배정','교사별 담당 반 지정']]}};
