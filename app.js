@@ -141,7 +141,7 @@ const bySchool=list=>[...DEPTS,'교사','부서 미지정'].map(g=>[g,list.filte
 
 /* ---------- 화면 ---------- */
 const PAGES={home:['home','대시보드'],att:['check','출석 체크'],log:['chart','누적 기록'],visits:['phone','전화 심방'],classes:['list','반 명단'],assign:['people','교사 반 배정'],roster:['people','전체 명단'],prayers:['pray','대표기도'],requests:['pray','기도제목'],cal:['cal','캘린더'],sermons:['book','설교'],scores:['music','찬양 악보'],minutes:['pen','회의록'],files:['folder','자료실'],photos:['photo','사진첩'],settings:['gear','설정'],worship:['church','예배'],care:['heart','심방·기도'],members:['people','명단']};
-const GROUPS={worship:{items:[['prayers','mic','대표기도','이번 주 대표기도 순서'],['scores','music','찬양 악보','날짜별 악보 업로드 · PDF 저장 · 출력'],['sermons','book','설교','제목 · 성경 본문 · 첨부 파일']]},
+const GROUPS={worship:{items:[['prayers','pray','대표기도','이번 주 대표기도 순서'],['scores','music','찬양 악보','날짜별 악보 업로드 · PDF 저장 · 출력'],['sermons','book','설교','제목 · 성경 본문 · 첨부 파일']]},
  care:{items:[['visits','phone','전화 심방','결석 · 특별 심방 확인과 심방 내용'],['requests','pray','기도제목','학생 · 교사 기도제목']]},
  members:{items:[['roster','people','전체 명단','학교급별 학생 · 교사 명단'],['classes','list','반 명단','학년 · 이름 · 학생/학부모 전화번호'],['assign','people','교사 반 배정','교사별 담당 반 지정']]}};
 const SUB2G={};for(const[g,x]of Object.entries(GROUPS))x.items.forEach(i=>SUB2G[i[0]]=g);
@@ -177,7 +177,7 @@ function home(){const d=recorded('student')[0],all=people('student').filter(s=>s
       return el('div',{className:'bar'},el('span',{},g),el('div',{className:'track'},el('div',{style:`width:${p}%`})),el('span',{},`${n}/${t}명`),el('span',{className:'pct'},p+'%'))})),
       card(h2('chart','주간 출석 추이 (학생)'),trend())),
     card(h2('check','빠른 메뉴'),el('div',{className:'quick'},quick.map(([k,i,t,s])=>el('button',{type:'button',onclick:()=>go(k)},icon(i),el('b',{},t),el('span',{},s))))),
-    el('div',{className:'two'},card(h2('mic','이번 주 대표기도'),pr.length?pr.map(p=>el('p',{},el('b',{},p.person),'  '+p.service+' · '+nice(p.date))):muted('등록된 기도자가 없습니다.'),btn('대표기도 관리',()=>go('prayers'))),
+    el('div',{className:'two'},card(h2('pray','이번 주 대표기도'),pr.length?pr.map(p=>el('p',{},el('b',{},p.person),'  '+p.service+' · '+nice(p.date))):muted('등록된 기도자가 없습니다.'),btn('대표기도 관리',()=>go('prayers'))),
       card(h2('phone','전화 심방'),(()=>{const t=absences().filter(x=>!x.done);return t.length?el('p',{},el('b',{},t.length+'건'),' 대기 중'+(t.some(x=>today()>x.due)?' · 기한 지남 있음':'')):muted('대기 중인 전화 심방이 없습니다.')})(),(()=>{const ap=D.periods.filter(p=>periodState(p)==='진행 중');return ap.length?muted('특별 심방 진행 중: '+ap.map(p=>p.title).join(', ')):null})(),btn('전화 심방 열기',()=>go('visits'))),
       card(h2('cal','다가오는 일정'),ev.length?ev.map(e=>el('p',{},el('b',{},e.title),'  '+nice(e.date))):muted('예정된 일정이 없습니다.'),btn('캘린더 열기',()=>go('cal'))))]}
 
