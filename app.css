@@ -107,3 +107,13 @@ table.atab small{font-weight:500;font-size:11.5px;display:block}
 .cover:active .front{transform:scale(.98)}
 .aname{font-size:14.5px;text-align:center;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .album .danger,.album button:not(.cover){font-size:12.5px;min-height:34px;padding:6px 10px}
+
+.fld{display:flex;flex-direction:column;gap:6px;margin:10px 0}.fld .muted{margin:0;font-size:13.5px}
+.pickbtn,.fpbtn{font-weight:600;color:var(--ink)}.pickbtn .i,.fpbtn .i,.fpopt .i{color:var(--blue);flex:none}
+.pickbtn .grow,.fpbtn .grow{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fpbtn .i:last-child{width:18px;height:18px;color:var(--muted)}
+.fplist{margin-top:6px;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fff;box-shadow:0 6px 18px #28428522;max-height:260px;overflow-y:auto}
+.fpopt{border:0;border-radius:0;border-bottom:1px solid #eef1f9;min-height:46px;font-size:15px;font-weight:500}.fpopt:last-child{border-bottom:0}
+.fpopt[aria-selected=true]{background:#eef3ff;color:var(--blue);font-weight:700}
+.chk{align-items:center;gap:10px;margin:6px 0 0}
+label.chk{flex-direction:row;align-items:center;justify-content:flex-start;gap:10px;margin:6px 0 0}label.chk input{min-height:0;width:22px;height:22px;padding:0;flex:none}label.chk .muted{margin:0;font-size:14px}
