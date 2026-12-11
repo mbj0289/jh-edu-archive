@@ -123,3 +123,5 @@ label.chk{flex-direction:row;align-items:center;justify-content:flex-start;gap:1
 .ltab .grp td{font-weight:700}.ltab .sub td{color:var(--muted);font-size:13.5px;padding-left:18px}.ltab .sub td.num{padding-left:4px}
 .ltab .tot td{font-weight:800;background:#f5f7fd}.ltab .bal td{background:#eaf0ff;color:var(--blue);font-size:15.5px}
 .inc{color:#1f9254}.exp{color:#c93455}.err{color:#c93455}
+
+.stats.one{grid-template-columns:1fr}.stats.one .stat{width:100%}.stats.one .stat b{font-size:30px}

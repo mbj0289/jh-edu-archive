@@ -254,9 +254,14 @@ function myatt(){const cls=myClasses(),ds=recorded('student');
 const won=n=>(n<0?'-':'')+Math.abs(Math.round(n)).toLocaleString('ko-KR')+'원';
 const A={tab:'in',data:null,err:'',busy:false,load:false,month:0,mon:0,edit:null,f:null};
 const acctBlank=()=>({date:today(),kind:'지출',group:'',item:'',memo:'',amt:'',note:''});
-async function loadAcct(){if(A.load)return;A.load=true;A.err='';
-  try{A.data=await call('listAcct')}catch(e){A.err=e.message}
+const acctKeep=()=>{try{ls.set('jh_acct',JSON.stringify(A.data))}catch(e){}};
+async function loadAcct(fresh){if(A.load)return;A.load=true;A.err='';
+  try{A.data=await call('listAcct',!!fresh);acctKeep()}catch(e){if(!A.data)A.err=e.message;else toast('최신 내용을 불러오지 못했습니다: '+e.message)}
   A.load=false;if(page==='acct')render()}
+/* 기록·수정·삭제는 화면에 먼저 반영하고 뒤에서 시트에 저장 (순서대로 처리) */
+A.q=Promise.resolve();
+function acctQueue(apply,run,undo,okMsg){apply();render();
+  A.q=A.q.then(async()=>{try{const d=await run();if(d&&d.rows){A.data=d;acctKeep()}if(okMsg)toast(okMsg)}catch(x){undo();toast(x.message);await loadAcct(true)}if(page==='acct')render()});return A.q}
 const codeList=k=>(A.data?.codes?.[k==='수입'?'income':'expense'])||[];
 function acctRows(){let b=0;return(A.data?.rows||[]).map(r=>({...r,kind:r.inc>0?'수입':'지출',bal:(b+=r.inc-r.exp)}))}
 /* 기간 합계: 월별결산 시트와 같은 방식 (이월금은 1월은 전년도이월금, 그 뒤는 전월 잔액) */
@@ -284,31 +289,34 @@ function acctForm(){const f=A.f||(A.f=acctBlank()),gs=codeList(f.kind),g=gs.find
     amt=el('input',{type:'text',inputMode:'numeric',value:f.amt?Number(f.amt).toLocaleString('ko-KR'):'',placeholder:'금액 (원)','aria-label':'금액',oninput:()=>{f.amt=amt.value.replace(/\D/g,'').slice(0,10);amt.value=f.amt?Number(f.amt).toLocaleString('ko-KR'):''}}),
     note=el('input',{type:'text',value:f.note,maxLength:200,placeholder:'비고 (선택)','aria-label':'비고',oninput:()=>{f.note=note.value}});
   grp.value=f.group;item.value=f.item;
-  const save=async()=>{const e={...f};if(!e.memo.trim())return toast('적요를 입력하세요.');if(!(+e.amt>0))return toast('금액을 입력하세요.');if(!e.group)return toast('관을 고르세요.');if(g?.items.length&&!e.item)return toast('항목을 고르세요.');
-    A.busy=true;render();try{if(editing)await call('updateAcct',editing.row,editing.sig,e);else await call('addAcct',e);
-      A.data=await call('listAcct');toast(editing?'수정했습니다.':`${e.kind} ${won(+e.amt)}을 기록했습니다.`);A.edit=null;A.f={...acctBlank(),date:e.date,kind:e.kind};
-      if(editing)A.tab='book'}catch(x){toast(x.message)}A.busy=false;render()};
+  const save=()=>{const e={...f};if(!e.memo.trim())return toast('적요를 입력하세요.');if(!(+e.amt>0))return toast('금액을 입력하세요.');if(!e.group)return toast('관을 고르세요.');if(g?.items.length&&!e.item)return toast('항목을 고르세요.');
+    const amt=Math.round(+e.amt),row0={row:0,sig:'',date:e.date,memo:e.memo.trim(),inc:e.kind==='수입'?amt:0,exp:e.kind==='지출'?amt:0,note:e.note.trim(),group:e.group,item:e.item,pending:true};
+    A.f={...acctBlank(),date:e.date,kind:e.kind};
+    if(editing){A.edit=null;A.tab='book';const was=A.data.rows.slice();
+      acctQueue(()=>{A.data={...A.data,rows:A.data.rows.map(r=>r===editing||r.row===editing.row?{...row0,row:editing.row,sig:editing.sig}:r)}},()=>call('updateAcct',editing.row,editing.sig,e),()=>{A.data={...A.data,rows:was}},'수정했습니다.')}
+    else{const was=A.data.rows;acctQueue(()=>{A.data={...A.data,rows:[...was,row0]}},()=>call('addAcct',e),()=>{A.data={...A.data,rows:A.data.rows.filter(r=>r!==row0)}},`${e.kind} ${won(amt)}을 기록했습니다.`)}};
   return card(h2(editing?'pen':'coin',editing?'기록 수정':'회계 기록'),
     seg([['지출','지출'],['수입','수입']],f.kind,v=>{if(f.kind!==v){f.kind=v;f.group='';f.item=''}}),
     el('div',{className:'fld'},el('span',{className:'muted'},'날짜'),date),el('div',{className:'fld'},el('span',{className:'muted'},'관 · 항목'),grp,g&&g.items.length?item:null),
     el('div',{className:'fld'},el('span',{className:'muted'},'적요 · 금액'),memo,amt),el('div',{className:'fld'},el('span',{className:'muted'},'비고'),note),
-    el('div',{className:'row'},btn(A.busy?'저장 중…':editing?'수정 저장':'기록하기',save,'primary'),editing?btn('취소',()=>{A.edit=null;A.f=acctBlank();A.tab='book';render()}):null),
+    el('div',{className:'row'},btn(editing?'수정 저장':'기록하기',save,'primary'),editing?btn('취소',()=>{A.edit=null;A.f=acctBlank();A.tab='book';render()}):null),
     g&&!g.items.length?muted('이 관은 항목이 없어 관 이름으로만 기록됩니다.'):null)}
 function acctBook(){const all=acctRows(),y=A.data.codes.year,ms=[...Array(12)].map((_,i)=>i+1);
   const list=all.filter(r=>!A.month||(+r.date.slice(5,7)===A.month&&r.date.slice(0,4)==y)),inc=list.reduce((t,r)=>t+r.inc,0),exp=list.reduce((t,r)=>t+r.exp,0),bal=all.length?all[all.length-1].bal:0;
-  return[card(el('div',{className:'stats'},stat('coin','현재 잔액',bal.toLocaleString('ko-KR'),'원','#2459d6','#eaf0ff'))),
+  return[card(el('div',{className:'stats one'},stat('coin','현재 잔액',bal.toLocaleString('ko-KR'),'원','#2459d6','#eaf0ff'))),
     el('div',{className:'chips'},[0,...ms].map(m=>el('button',{type:'button','aria-pressed':String(A.month===m),onclick:()=>{A.month=m;render()}},m?m+'월':'전체'))),
     list.length?null:muted('기록이 없습니다.'),
     ...list.slice().reverse().map(r=>card(el('div',{className:'row'},el('b',{className:'grow'},r.memo),el('b',{className:r.kind==='수입'?'inc':'exp'},(r.kind==='수입'?'+':'−')+won(r.inc||r.exp))),
       muted(nice(r.date)+' · '+[r.group,r.item].filter(Boolean).join(' › ')+(r.note?' · '+r.note:'')+' · 잔액 '+won(r.bal)),
-      ed('acct')?el('div',{className:'row'},btn('수정',()=>{A.edit=r;A.f={date:r.date,kind:r.kind,group:r.group,item:r.item,memo:r.memo,amt:String(r.inc||r.exp),note:r.note};A.tab='in';render();scrollTo(0,0)}),
-        twice('삭제',async()=>{try{await call('deleteAcct',r.row,r.sig);A.data=await call('listAcct');toast('삭제했습니다.')}catch(x){toast(x.message)}render()})):null))]}
-function acctPage(){if(!A.data&&!A.load&&!A.err)loadAcct();
+      r.pending?muted('저장 중…'):ed('acct')?el('div',{className:'row'},btn('수정',()=>{A.edit=r;A.f={date:r.date,kind:r.kind,group:r.group,item:r.item,memo:r.memo,amt:String(r.inc||r.exp),note:r.note};A.tab='in';render();scrollTo(0,0)}),
+        twice('삭제',()=>{const was=A.data.rows;acctQueue(()=>{A.data={...A.data,rows:was.filter(x=>x.row!==r.row)}},()=>call('deleteAcct',r.row,r.sig),()=>{A.data={...A.data,rows:was}},'삭제했습니다.')})):null))]}
+function acctPage(){if(!A.data&&!A.err){try{A.data=JSON.parse(ls.get('jh_acct')||'null')}catch(e){}}
+  if(!A.fetched&&!A.load&&!A.err){A.fetched=true;loadAcct()}
   const tabs=[...(ed('acct')?[['in','입력']]:[]),['book','장부'],['mon','월별']];if(!tabs.some(t=>t[0]===A.tab))A.tab=tabs[0][0];
   const head=[seg(tabs,A.tab,v=>{A.tab=v;if(v!=='in'){A.edit=null}})];
   if(A.err)return[...head,card(el('p',{className:'err'},A.err),btn('다시 시도',()=>{A.err='';loadAcct();render()},'primary'),muted('재정장부 시트를 이 앱의 관리자 계정(스크립트 배포 계정)이 열 수 있어야 합니다.'))];
   if(!A.data)return[...head,muted('재정장부를 불러오는 중입니다…')];
-  const c=A.data.codes,out=[...head,btn('시트에서 다시 불러오기',async()=>{A.data=null;A.err='';render();await loadAcct()},'withicon')];
+  const c=A.data.codes,out=[...head,btn('시트에서 다시 불러오기',async()=>{A.err='';render();await loadAcct(true);toast('시트에서 다시 불러왔습니다.')},'withicon')];
   if(A.tab==='in')out.push(acctForm());
   else if(A.tab==='book')out.push(...acctBook());
   else if(A.tab==='mon'){out.push(el('div',{className:'chips'},[...Array(12)].map((_,i)=>el('button',{type:'button','aria-pressed':String((A.mon||1)===i+1),onclick:()=>{A.mon=i+1;render()}},(i+1)+'월'))));const m=A.mon||1;out.push(acctReport(m,m,m+'월 결산'))}
@@ -597,7 +605,7 @@ const landing=g=>[muted('세부 항목을 선택해 들어가세요.'),el('div',
 const VIEWS={acct:acctPage,users:usersPage,worship:()=>landing('worship'),care:()=>landing('care'),members:()=>landing('members'),requests:requestsPage,visits,classes,assign:assignPage,home,att:attendance,myatt,log,roster,prayers,cal:calendar,sermons,scores,minutes,files:()=>folderView('files'),photos:()=>folderView('photos'),settings};
 
 /* ---------- 로그인 ---------- */
-function lock(){token=null;ME=null;USERS=null;ls.set('jh_token',null);ls.set('jh_me',null);ls.set('jh_data',null);saveBox();D=EMPTY();cclear();urls.clear();for(const k in drive){drive[k].list={};drive[k].path=[]}form=ready=null;page='home';group=null;$('view').replaceChildren();$('app').hidden=true;$('login').hidden=false;initGoogle()}
+function lock(){token=null;ME=null;USERS=null;ls.set('jh_token',null);ls.set('jh_me',null);ls.set('jh_data',null);ls.set('jh_acct',null);A.data=null;A.fetched=false;A.f=null;A.edit=null;saveBox();D=EMPTY();cclear();urls.clear();for(const k in drive){drive[k].list={};drive[k].path=[]}form=ready=null;page='home';group=null;$('view').replaceChildren();$('app').hidden=true;$('login').hidden=false;initGoogle()}
 function enter(){$('login').hidden=true;$('app').hidden=false;render();sync().then(()=>{render();if(token){if(can('files'))openFolder('files');if(can('photos')){openFolder('photos');loadTree()}}})}
 let gReady=false;
 function initGoogle(){const box=$('gbtn');if(!box||!$('login'))return;
