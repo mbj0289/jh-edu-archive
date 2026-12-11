@@ -117,3 +117,9 @@ table.atab small{font-weight:500;font-size:11.5px;display:block}
 .fpopt[aria-selected=true]{background:#eef3ff;color:var(--blue);font-weight:700}
 .chk{align-items:center;gap:10px;margin:6px 0 0}
 label.chk{flex-direction:row;align-items:center;justify-content:flex-start;gap:10px;margin:6px 0 0}label.chk input{min-height:0;width:22px;height:22px;padding:0;flex:none}label.chk .muted{margin:0;font-size:14px}
+
+.ltab{width:100%;border-collapse:collapse;font-size:14.5px;margin-top:6px}.ltab td{padding:8px 4px;border-bottom:1px solid #eef1f9}.ltab .num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.ltab .hd td{font-weight:800;padding-top:16px;border-bottom:2px solid var(--line)}.ltab .hd.in td{color:#1f9254}.ltab .hd.out td{color:#c93455}
+.ltab .grp td{font-weight:700}.ltab .sub td{color:var(--muted);font-size:13.5px;padding-left:18px}.ltab .sub td.num{padding-left:4px}
+.ltab .tot td{font-weight:800;background:#f5f7fd}.ltab .bal td{background:#eaf0ff;color:var(--blue);font-size:15.5px}
+.inc{color:#1f9254}.exp{color:#c93455}.err{color:#c93455}

@@ -83,7 +83,7 @@ setInterval(()=>{if(!document.hidden)sync()},45000);
 function el(t,p={},...k){const e=document.createElement(t);for(const[a,v]of Object.entries(p)){if(a.startsWith('on'))e[a]=v;else if(a in e&&a!=='list')e[a]=v;else e.setAttribute(a,v)}e.append(...k.flat(Infinity).filter(x=>x!=null&&x!==false));return e}
 const ICON={home:'M3 11l9-8 9 8M5 10v10h5v-6h4v6h5V10',check:'M9 11l3 3 8-8M20 12v7a1 1 0 01-1 1H5a1 1 0 01-1-1V5a1 1 0 011-1h10',people:'M9 11a4 4 0 100-8 4 4 0 000 8zM2 21c0-4 3-6 7-6s7 2 7 6M16 4a3.5 3.5 0 010 7M18 15c3 .5 4 3 4 6',
  cal:'M4 5h16v16H4zM4 10h16M8 3v4M16 3v4',book:'M12 6C9 4 6 4 3 5v14c3-1 6-1 9 1 3-2 6-2 9-1V5c-3-1-6-1-9 1zM12 6v14',music:'M9 18V5l11-2v13M9 18a3 3 0 11-6 0 3 3 0 016 0zM20 16a3 3 0 11-6 0 3 3 0 016 0z',
- pen:'M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3',folder:'M3 6h6l2 2h10v11H3z',upload:'M12 16V5M7 10l5-5 5 5M4 19h16',chev:'M6 9l6 6 6-6',photo:'M4 5h16v14H4zM8 11a1.5 1.5 0 100-3 1.5 1.5 0 000 3zM20 16l-5-5-8 8',gear:'M12 15a3 3 0 100-6 3 3 0 000 6zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2',
+ pen:'M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3',folder:'M3 6h6l2 2h10v11H3z',coin:'M12 3a9 9 0 100 18 9 9 0 000-18zM15 9.500c-.4-1-1.500-1.500-3-1.500-1.800 0-3 .8-3 2s1.200 1.700 3 2 3 .8 3 2-1.200 2-3 2c-1.500 0-2.600-.5-3-1.500M12 6v2M12 16v2',upload:'M12 16V5M7 10l5-5 5 5M4 19h16',chev:'M6 9l6 6 6-6',photo:'M4 5h16v14H4zM8 11a1.5 1.5 0 100-3 1.5 1.5 0 000 3zM20 16l-5-5-8 8',gear:'M12 15a3 3 0 100-6 3 3 0 000 6zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2',
  pray:'M12 21.500v-17.500c0-1.100-1.700-1.100-1.700.2V8.500c-1.300-.6-2.300.1-2.300 1.200v3.800c-1.100-.3-2.200.5-1.800 1.800l1.600 4.700 4.200 2zM12 21.500v-17.500c0-1.100 1.700-1.100 1.700.2V8.500c1.300-.6 2.300.1 2.300 1.200v3.800c1.100-.3 2.200.5 1.800 1.800l-1.600 4.700-4.200 2z',church:'M12 2v5M9.500 4.500h5M5 22V13l7-4.500 7 4.500v9M9 22v-5h6v5',mic:'M12 3a3 3 0 00-3 3v5a3 3 0 006 0V6a3 3 0 00-3-3zM6 11a6 6 0 0012 0M12 17v4M9 21h6',download:'M12 4v11M7.500 11l4.500 4.500 4.500-4.500M5 20h14',share:'M12 15V3M8 7l4-4 4 4M5 13v7h14v-7',close:'M6 6l12 12M18 6L6 18',file:'M6 3h8l4 4v14H6zM14 3v4h4',menu:'M4 6h16M4 12h16M4 18h16',heart:'M12 20s-8-5-8-11a4.5 4.5 0 018-2.5A4.5 4.5 0 0120 9c0 6-8 11-8 11z',phone:'M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z',list:'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01',x:'M12 21a9 9 0 100-18 9 9 0 000 18zM9 9l6 6M15 9l-6 6',ok:'M12 21a9 9 0 100-18 9 9 0 000 18zM8 12l3 3 5-6',chart:'M4 20V11M10 20V5M16 20v-7M2 20h20'};
 const NS='http://www.w3.org/2000/svg';
 function svg(t,a={},...k){const e=document.createElementNS(NS,t);for(const[n,v]of Object.entries(a))e.setAttribute(n,v);e.append(...k);return e}
@@ -163,12 +163,12 @@ function dayStat(t,d){const p=presentOn(d),list=people(t).filter(s=>s.active!=='
 const bySchool=list=>[...DEPTS,'교사','부서 미지정'].map(g=>[g,list.filter(s=>school(s)===g)]).filter(([,l])=>l.length);
 
 /* ---------- 화면 ---------- */
-const PAGES={home:['home','대시보드'],att:['check','출결 체크'],myatt:['people','반 출결'],log:['chart','누적 기록'],visits:['phone','전화 심방'],classes:['list','반 명단'],assign:['people','교사 반 배정'],roster:['people','전체 명단'],prayers:['pray','대표기도'],requests:['pray','기도제목'],cal:['cal','캘린더'],sermons:['book','설교'],scores:['music','찬양악보'],minutes:['pen','회의록'],files:['folder','자료실'],photos:['photo','사진첩'],settings:['gear','설정'],users:['check','사용자 관리'],worship:['church','예배'],care:['heart','심방·기도'],members:['people','명단']};
+const PAGES={home:['home','대시보드'],att:['check','출결 체크'],myatt:['people','반 출결'],log:['chart','누적 기록'],visits:['phone','전화 심방'],classes:['list','반 명단'],assign:['people','교사 반 배정'],roster:['people','전체 명단'],prayers:['pray','대표기도'],requests:['pray','기도제목'],cal:['cal','캘린더'],sermons:['book','설교'],scores:['music','찬양악보'],minutes:['pen','회의록'],files:['folder','자료실'],photos:['photo','사진첩'],acct:['coin','회계'],settings:['gear','설정'],users:['check','사용자 관리'],worship:['church','예배'],care:['heart','심방·기도'],members:['people','명단']};
 const GROUPS={worship:{items:[['prayers','pray','대표기도','이번 주 대표기도 순서'],['scores','music','찬양악보','날짜별 악보 업로드 · PDF 저장 · 출력'],['sermons','book','설교','제목 · 성경 본문 · 첨부 파일']]},
  care:{items:[['visits','phone','전화 심방','결석 · 특별 심방 확인과 심방 내용'],['requests','pray','기도제목','학생 · 교사 기도제목']]},
  members:{items:[['roster','people','전체 명단','학교급별 학생 · 교사 명단'],['classes','list','반 명단','학년 · 이름 · 학생/학부모 전화번호'],['assign','people','교사 반 배정','교사별 담당 반 지정']]}};
 const SUB2G={};for(const[g,x]of Object.entries(GROUPS))x.items.forEach(i=>SUB2G[i[0]]=g);
-const MENU=['home','att','myatt','log','worship','cal','care','members','minutes','files','photos','users','settings'];
+const MENU=['home','att','myatt','log','worship','cal','care','members','acct','minutes','files','photos','users','settings'];
 let group=null;
 let page='home',form=null,attType='student',attDate=lastSunday(),filter='',query='',month=today().slice(0,7),day=today(),minuteView='date',minuteKind='';
 function go(p){if(!allowed(p))p='home';page=p;if(p==='users'){USERS=null;usersErr=''}group=SUB2G[p]||(GROUPS[p]?p:null);form=null;uploadTarget=null;ready=null;query='';filter='';toast('');drawer(false);render();scrollTo(0,0);if(drive[p])openFolder(p)}
@@ -248,6 +248,71 @@ function myatt(){const cls=myClasses(),ds=recorded('student');
       el('div',{className:'stats'},stat('people','학생',l.length,'명','#2459d6','#eaf0ff'),stat('ok',nice(last)+' 출석',here,'명','#1f9254','#e6f7ee'),stat('x','결석',l.length-here,'명','#c93455','#fdebf0')),
       l.length?el('div',{className:'scrollx'},tbl):muted('이 반에 등록된 학생이 없습니다.'),
       attEdit()?btn('이 반 출석 체크하러 가기',()=>{attType='student';go('att');filter='__mine';render()}):null))});
+  return out}
+
+/* ---------- 회계: 재정장부 시트의 회계장부 탭과 연결 ---------- */
+const won=n=>(n<0?'-':'')+Math.abs(Math.round(n)).toLocaleString('ko-KR')+'원';
+const A={tab:'in',data:null,err:'',busy:false,load:false,month:0,mon:0,edit:null,f:null};
+const acctBlank=()=>({date:today(),kind:'지출',group:'',item:'',memo:'',amt:'',note:''});
+async function loadAcct(){if(A.load)return;A.load=true;A.err='';
+  try{A.data=await call('listAcct')}catch(e){A.err=e.message}
+  A.load=false;if(page==='acct')render()}
+const codeList=k=>(A.data?.codes?.[k==='수입'?'income':'expense'])||[];
+function acctRows(){let b=0;return(A.data?.rows||[]).map(r=>({...r,kind:r.inc>0?'수입':'지출',bal:(b+=r.inc-r.exp)}))}
+/* 기간 합계: 월별결산 시트와 같은 방식 (이월금은 1월은 전년도이월금, 그 뒤는 전월 잔액) */
+function acctSum(from,to){const y=A.data.codes.year,rows=(A.data.rows||[]).filter(r=>r.date.slice(0,4)==y),inR=(r,a,b)=>{const m=+r.date.slice(5,7);return m>=a&&m<=b};
+  const sum=(kind,fn)=>rows.filter(r=>(kind==='수입'?r.inc>0:r.exp>0)&&fn(r)).reduce((t,r)=>t+(kind==='수입'?r.inc:r.exp),0);
+  const CARRY='전년도이월금',carry=from===1?sum('수입',r=>r.item===CARRY&&inR(r,1,to)):acctSum(1,from-1).bal;
+  const known=new Set(),mk=kind=>codeList(kind).map(g=>({name:g.name,items:(g.items.length?g.items:[null]).map(it=>{if(it)known.add(kind+'|'+it);
+      const skip=kind==='수입'&&it===CARRY;return{name:skip&&from>1?'전월이월금':it||g.name,amt:skip?carry:sum(kind,r=>inR(r,from,to)&&(it?r.item===it:(r.group===g.name&&!r.item)))}})}));
+  const inc=mk('수입'),exp=mk('지출');
+  const other=kind=>{const t={};rows.filter(r=>(kind==='수입'?r.inc>0:r.exp>0)&&inR(r,from,to)&&!known.has(kind+'|'+r.item)&&!codeList(kind).some(g=>g.name===r.group&&!g.items.length)).forEach(r=>{const k=r.item||r.group||'분류 없음';t[k]=(t[k]||0)+(kind==='수입'?r.inc:r.exp)});return Object.entries(t).map(([name,amt])=>({name,amt}))};
+  const oi=other('수입'),oe=other('지출'),tot=g=>g.reduce((a,x)=>a+x.items.reduce((t,i)=>t+i.amt,0),0);
+  const income=tot(inc)+oi.reduce((a,x)=>a+x.amt,0),expense=tot(exp)+oe.reduce((a,x)=>a+x.amt,0);
+  return{inc,exp,oi,oe,income,expense,bal:income-expense,carry}}
+function acctReport(from,to,label){const s=acctSum(from,to),line=(n,a,b)=>el('tr',{className:b||''},el('td',{},n),el('td',{className:'num'},won(a)));
+  const block=(title,gs,oth,total,cls)=>[el('tr',{className:'hd '+cls},el('td',{colSpan:2},title)),
+    ...gs.flatMap(g=>{const t=g.items.reduce((a,i)=>a+i.amt,0);if(!t&&!g.items.some(i=>i.amt))return[];return[el('tr',{className:'grp'},el('td',{},g.name),el('td',{className:'num'},won(t))),...g.items.filter(i=>i.amt&&(g.items.length>1||i.name!==g.name)).map(i=>el('tr',{className:'sub'},el('td',{},i.name),el('td',{className:'num'},won(i.amt))))]}),
+    ...oth.map(o=>el('tr',{className:'sub'},el('td',{},o.name+' (분류 외)'),el('td',{className:'num'},won(o.amt)))),line(title+' 합계',total,'tot')];
+  return card(el('h2',{},icon('chart'),label),el('table',{className:'ltab'},el('tbody',{},...block('수입',s.inc,s.oi,s.income,'in'),...block('지출',s.exp,s.oe,s.expense,'out'),line('잔액 (수입 − 지출)',s.bal,'tot bal'))),
+    muted('수입에는 이월금이 포함됩니다. 이 합계는 재정장부 시트의 결산과 같은 방식으로 계산합니다.'))}
+function acctForm(){const f=A.f||(A.f=acctBlank()),gs=codeList(f.kind),g=gs.find(x=>x.name===f.group),editing=A.edit;
+  const date=el('input',{type:'date',value:f.date,'aria-label':'날짜',oninput:()=>{f.date=date.value}}),
+    grp=el('select',{'aria-label':'관',onchange:()=>{f.group=grp.value;f.item='';render()}},el('option',{value:''},'관 (대분류) 선택'),gs.map(x=>el('option',{value:x.name},x.name))),
+    item=el('select',{'aria-label':'항목',onchange:()=>{f.item=item.value}},el('option',{value:''},'항목 선택'),(g?.items||[]).map(x=>el('option',{value:x},x))),
+    memo=el('input',{type:'text',value:f.memo,maxLength:100,placeholder:'적요 (예: 주일 간식 구입)','aria-label':'적요',oninput:()=>{f.memo=memo.value}}),
+    amt=el('input',{type:'text',inputMode:'numeric',value:f.amt?Number(f.amt).toLocaleString('ko-KR'):'',placeholder:'금액 (원)','aria-label':'금액',oninput:()=>{f.amt=amt.value.replace(/\D/g,'').slice(0,10);amt.value=f.amt?Number(f.amt).toLocaleString('ko-KR'):''}}),
+    note=el('input',{type:'text',value:f.note,maxLength:200,placeholder:'비고 (선택)','aria-label':'비고',oninput:()=>{f.note=note.value}});
+  grp.value=f.group;item.value=f.item;
+  const save=async()=>{const e={...f};if(!e.memo.trim())return toast('적요를 입력하세요.');if(!(+e.amt>0))return toast('금액을 입력하세요.');if(!e.group)return toast('관을 고르세요.');if(g?.items.length&&!e.item)return toast('항목을 고르세요.');
+    A.busy=true;render();try{if(editing)await call('updateAcct',editing.row,editing.sig,e);else await call('addAcct',e);
+      A.data=await call('listAcct');toast(editing?'수정했습니다.':`${e.kind} ${won(+e.amt)}을 기록했습니다.`);A.edit=null;A.f={...acctBlank(),date:e.date,kind:e.kind};
+      if(editing)A.tab='book'}catch(x){toast(x.message)}A.busy=false;render()};
+  return card(h2(editing?'pen':'coin',editing?'기록 수정':'회계 기록'),
+    seg([['지출','지출'],['수입','수입']],f.kind,v=>{if(f.kind!==v){f.kind=v;f.group='';f.item=''}}),
+    el('div',{className:'fld'},el('span',{className:'muted'},'날짜'),date),el('div',{className:'fld'},el('span',{className:'muted'},'관 · 항목'),grp,g&&g.items.length?item:null),
+    el('div',{className:'fld'},el('span',{className:'muted'},'적요 · 금액'),memo,amt),el('div',{className:'fld'},el('span',{className:'muted'},'비고'),note),
+    el('div',{className:'row'},btn(A.busy?'저장 중…':editing?'수정 저장':'기록하기',save,'primary'),editing?btn('취소',()=>{A.edit=null;A.f=acctBlank();A.tab='book';render()}):null),
+    g&&!g.items.length?muted('이 관은 항목이 없어 관 이름으로만 기록됩니다.'):null)}
+function acctBook(){const all=acctRows(),y=A.data.codes.year,ms=[...Array(12)].map((_,i)=>i+1);
+  const list=all.filter(r=>!A.month||(+r.date.slice(5,7)===A.month&&r.date.slice(0,4)==y)),inc=list.reduce((t,r)=>t+r.inc,0),exp=list.reduce((t,r)=>t+r.exp,0),bal=all.length?all[all.length-1].bal:0;
+  return[card(el('div',{className:'stats'},stat('coin','현재 잔액',bal.toLocaleString('ko-KR'),'원','#2459d6','#eaf0ff'),stat('ok',A.month?A.month+'월 수입':'수입 합계',inc.toLocaleString('ko-KR'),'원','#1f9254','#e6f7ee'),stat('x',A.month?A.month+'월 지출':'지출 합계',exp.toLocaleString('ko-KR'),'원','#c93455','#fdebf0'))),
+    el('div',{className:'chips'},[0,...ms].map(m=>el('button',{type:'button','aria-pressed':String(A.month===m),onclick:()=>{A.month=m;render()}},m?m+'월':'전체'))),
+    list.length?null:muted('기록이 없습니다.'),
+    ...list.slice().reverse().map(r=>card(el('div',{className:'row'},el('b',{className:'grow'},r.memo),el('b',{className:r.kind==='수입'?'inc':'exp'},(r.kind==='수입'?'+':'−')+won(r.inc||r.exp))),
+      muted(nice(r.date)+' · '+[r.group,r.item].filter(Boolean).join(' › ')+(r.note?' · '+r.note:'')+' · 잔액 '+won(r.bal)),
+      ed('acct')?el('div',{className:'row'},btn('수정',()=>{A.edit=r;A.f={date:r.date,kind:r.kind,group:r.group,item:r.item,memo:r.memo,amt:String(r.inc||r.exp),note:r.note};A.tab='in';render();scrollTo(0,0)}),
+        twice('삭제',async()=>{try{await call('deleteAcct',r.row,r.sig);A.data=await call('listAcct');toast('삭제했습니다.')}catch(x){toast(x.message)}render()})):null))]}
+function acctPage(){if(!A.data&&!A.load&&!A.err)loadAcct();
+  const tabs=[...(ed('acct')?[['in','입력']]:[]),['book','장부'],['mon','월별'],['year','연간']];if(!tabs.some(t=>t[0]===A.tab))A.tab=tabs[0][0];
+  const head=[seg(tabs,A.tab,v=>{A.tab=v;if(v!=='in'){A.edit=null}})];
+  if(A.err)return[...head,card(el('p',{className:'err'},A.err),btn('다시 시도',()=>{A.err='';loadAcct();render()},'primary'),muted('재정장부 시트를 이 앱의 관리자 계정(스크립트 배포 계정)이 열 수 있어야 합니다.'))];
+  if(!A.data)return[...head,muted('재정장부를 불러오는 중입니다…')];
+  const c=A.data.codes,out=[...head,muted((c.dept||'')+' '+c.year+'년 · 재정장부 시트와 연결됨'),btn('시트에서 다시 불러오기',async()=>{A.data=null;A.err='';render();await loadAcct()},'withicon')];
+  if(A.tab==='in')out.push(acctForm());
+  else if(A.tab==='book')out.push(...acctBook());
+  else if(A.tab==='mon'){out.push(el('div',{className:'chips'},[...Array(12)].map((_,i)=>el('button',{type:'button','aria-pressed':String((A.mon||1)===i+1),onclick:()=>{A.mon=i+1;render()}},(i+1)+'월'))));const m=A.mon||1;out.push(acctReport(m,m,m+'월 결산'))}
+  else out.push(acctReport(1,12,c.year+'년 연결산'));
   return out}
 let openDay=null;
 function log(){const ds=recorded(attType);if(openDay===null)openDay=ds[0]||'';
@@ -485,7 +550,7 @@ function settings(){return[card(h2('gear','설정'),ME?el('p',{},el('b',{},ME.na
 
 /* ---------- 사용자 관리 (관리자) : 가입 승인 · 구분 · 권한 ---------- */
 let USERS=null,usersErr='';
-const PERM_ROWS=[['att','출결 체크'],['log','누적 기록',1],['visits','전화 심방'],['classes','반 명단'],['assign','교사 반 배정'],['roster','전체 명단'],['prayers','대표기도'],['requests','기도제목'],['cal','캘린더'],['sermons','설교'],['scores','찬양악보'],['minutes','회의록'],['files','자료실',1],['photos','사진첩']];
+const PERM_ROWS=[['att','출결 체크'],['acct','회계 장부'],['log','누적 기록',1],['visits','전화 심방'],['classes','반 명단'],['assign','교사 반 배정'],['roster','전체 명단'],['prayers','대표기도'],['requests','기도제목'],['cal','캘린더'],['sermons','설교'],['scores','찬양악보'],['minutes','회의록'],['files','자료실',1],['photos','사진첩']];
 const ROLE_NOTE={student:'캘린더 · 기도제목 · 사진첩 보기, 본인 출석 여부만 확인',teacher:'전체 학생 출결 보기 · 자기 반 출석 체크 · 심방 · 기도제목 · 사진 올리기/삭제, 대표기도 순서 바꾸기, 자료 내려받기, 나머지는 보기만 (연락처·주소는 자기 반만)',head:'모든 메뉴 보기 · 수정 (가입 승인 제외)',pastor:'모든 메뉴 보기 · 수정 (가입 승인 제외)'};
 async function loadUsers(){try{USERS=await call('listUsers');usersErr=''}catch(e){usersErr=e.message}if(page==='users'&&!typing())render()}
 async function saveUser(u,patch,msg){try{await call('setUser',u.email,patch);toast(msg||'저장했습니다.');return true}catch(e){toast(e.message);return false}}
@@ -530,7 +595,7 @@ function usersPage(){if(USERS===null&&!usersErr)loadUsers();
         twice('삭제',async()=>{try{await call('deleteUser',u.email);USERS=USERS.filter(x=>x.email!==u.email);render();toast('삭제했습니다. 다시 로그인하면 승인 대기로 새로 가입됩니다.')}catch(e){toast(e.message)}}))))});
   return out}
 const landing=g=>[muted('세부 항목을 선택해 들어가세요.'),el('div',{className:'quick',style:'grid-template-columns:repeat(auto-fit,minmax(220px,1fr))'},GROUPS[g].items.filter(i=>allowed(i[0])).map(([k,i,t,s])=>el('button',{type:'button',onclick:()=>go(k)},icon(i),el('b',{},t),el('span',{},s))))];
-const VIEWS={users:usersPage,worship:()=>landing('worship'),care:()=>landing('care'),members:()=>landing('members'),requests:requestsPage,visits,classes,assign:assignPage,home,att:attendance,myatt,log,roster,prayers,cal:calendar,sermons,scores,minutes,files:()=>folderView('files'),photos:()=>folderView('photos'),settings};
+const VIEWS={acct:acctPage,users:usersPage,worship:()=>landing('worship'),care:()=>landing('care'),members:()=>landing('members'),requests:requestsPage,visits,classes,assign:assignPage,home,att:attendance,myatt,log,roster,prayers,cal:calendar,sermons,scores,minutes,files:()=>folderView('files'),photos:()=>folderView('photos'),settings};
 
 /* ---------- 로그인 ---------- */
 function lock(){token=null;ME=null;USERS=null;ls.set('jh_token',null);ls.set('jh_me',null);ls.set('jh_data',null);saveBox();D=EMPTY();cclear();urls.clear();for(const k in drive){drive[k].list={};drive[k].path=[]}form=ready=null;page='home';group=null;$('view').replaceChildren();$('app').hidden=true;$('login').hidden=false;initGoogle()}
