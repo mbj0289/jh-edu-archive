@@ -274,8 +274,8 @@ function acctReport(from,to,label){const s=acctSum(from,to),line=(n,a,b)=>el('tr
   const block=(title,gs,oth,total,cls)=>[el('tr',{className:'hd '+cls},el('td',{colSpan:2},title)),
     ...gs.flatMap(g=>{const t=g.items.reduce((a,i)=>a+i.amt,0);if(!t&&!g.items.some(i=>i.amt))return[];return[el('tr',{className:'grp'},el('td',{},g.name),el('td',{className:'num'},won(t))),...g.items.filter(i=>i.amt&&(g.items.length>1||i.name!==g.name)).map(i=>el('tr',{className:'sub'},el('td',{},i.name),el('td',{className:'num'},won(i.amt))))]}),
     ...oth.map(o=>el('tr',{className:'sub'},el('td',{},o.name+' (분류 외)'),el('td',{className:'num'},won(o.amt)))),line(title+' 합계',total,'tot')];
-  return card(el('h2',{},icon('chart'),label),el('table',{className:'ltab'},el('tbody',{},...block('수입',s.inc,s.oi,s.income,'in'),...block('지출',s.exp,s.oe,s.expense,'out'),line('잔액 (수입 − 지출)',s.bal,'tot bal'))),
-    muted('수입에는 이월금이 포함됩니다. 이 합계는 재정장부 시트의 결산과 같은 방식으로 계산합니다.'))}
+  return card(el('h2',{},icon('chart'),label),el('table',{className:'ltab'},el('tbody',{},...block('수입',s.inc,s.oi,s.income,'in'),...block('지출',s.exp,s.oe,s.expense,'out'),line('잔액',s.bal,'tot bal'))),
+  )}
 function acctForm(){const f=A.f||(A.f=acctBlank()),gs=codeList(f.kind),g=gs.find(x=>x.name===f.group),editing=A.edit;
   const date=el('input',{type:'date',value:f.date,'aria-label':'날짜',oninput:()=>{f.date=date.value}}),
     grp=el('select',{'aria-label':'관',onchange:()=>{f.group=grp.value;f.item='';render()}},el('option',{value:''},'관 (대분류) 선택'),gs.map(x=>el('option',{value:x.name},x.name))),
@@ -296,7 +296,7 @@ function acctForm(){const f=A.f||(A.f=acctBlank()),gs=codeList(f.kind),g=gs.find
     g&&!g.items.length?muted('이 관은 항목이 없어 관 이름으로만 기록됩니다.'):null)}
 function acctBook(){const all=acctRows(),y=A.data.codes.year,ms=[...Array(12)].map((_,i)=>i+1);
   const list=all.filter(r=>!A.month||(+r.date.slice(5,7)===A.month&&r.date.slice(0,4)==y)),inc=list.reduce((t,r)=>t+r.inc,0),exp=list.reduce((t,r)=>t+r.exp,0),bal=all.length?all[all.length-1].bal:0;
-  return[card(el('div',{className:'stats'},stat('coin','현재 잔액',bal.toLocaleString('ko-KR'),'원','#2459d6','#eaf0ff'),stat('ok',A.month?A.month+'월 수입':'수입 합계',inc.toLocaleString('ko-KR'),'원','#1f9254','#e6f7ee'),stat('x',A.month?A.month+'월 지출':'지출 합계',exp.toLocaleString('ko-KR'),'원','#c93455','#fdebf0'))),
+  return[card(el('div',{className:'stats'},stat('coin','현재 잔액',bal.toLocaleString('ko-KR'),'원','#2459d6','#eaf0ff'))),
     el('div',{className:'chips'},[0,...ms].map(m=>el('button',{type:'button','aria-pressed':String(A.month===m),onclick:()=>{A.month=m;render()}},m?m+'월':'전체'))),
     list.length?null:muted('기록이 없습니다.'),
     ...list.slice().reverse().map(r=>card(el('div',{className:'row'},el('b',{className:'grow'},r.memo),el('b',{className:r.kind==='수입'?'inc':'exp'},(r.kind==='수입'?'+':'−')+won(r.inc||r.exp))),
@@ -304,15 +304,14 @@ function acctBook(){const all=acctRows(),y=A.data.codes.year,ms=[...Array(12)].m
       ed('acct')?el('div',{className:'row'},btn('수정',()=>{A.edit=r;A.f={date:r.date,kind:r.kind,group:r.group,item:r.item,memo:r.memo,amt:String(r.inc||r.exp),note:r.note};A.tab='in';render();scrollTo(0,0)}),
         twice('삭제',async()=>{try{await call('deleteAcct',r.row,r.sig);A.data=await call('listAcct');toast('삭제했습니다.')}catch(x){toast(x.message)}render()})):null))]}
 function acctPage(){if(!A.data&&!A.load&&!A.err)loadAcct();
-  const tabs=[...(ed('acct')?[['in','입력']]:[]),['book','장부'],['mon','월별'],['year','연간']];if(!tabs.some(t=>t[0]===A.tab))A.tab=tabs[0][0];
+  const tabs=[...(ed('acct')?[['in','입력']]:[]),['book','장부'],['mon','월별']];if(!tabs.some(t=>t[0]===A.tab))A.tab=tabs[0][0];
   const head=[seg(tabs,A.tab,v=>{A.tab=v;if(v!=='in'){A.edit=null}})];
   if(A.err)return[...head,card(el('p',{className:'err'},A.err),btn('다시 시도',()=>{A.err='';loadAcct();render()},'primary'),muted('재정장부 시트를 이 앱의 관리자 계정(스크립트 배포 계정)이 열 수 있어야 합니다.'))];
   if(!A.data)return[...head,muted('재정장부를 불러오는 중입니다…')];
-  const c=A.data.codes,out=[...head,muted((c.dept||'')+' '+c.year+'년 · 재정장부 시트와 연결됨'),btn('시트에서 다시 불러오기',async()=>{A.data=null;A.err='';render();await loadAcct()},'withicon')];
+  const c=A.data.codes,out=[...head,btn('시트에서 다시 불러오기',async()=>{A.data=null;A.err='';render();await loadAcct()},'withicon')];
   if(A.tab==='in')out.push(acctForm());
   else if(A.tab==='book')out.push(...acctBook());
   else if(A.tab==='mon'){out.push(el('div',{className:'chips'},[...Array(12)].map((_,i)=>el('button',{type:'button','aria-pressed':String((A.mon||1)===i+1),onclick:()=>{A.mon=i+1;render()}},(i+1)+'월'))));const m=A.mon||1;out.push(acctReport(m,m,m+'월 결산'))}
-  else out.push(acctReport(1,12,c.year+'년 연결산'));
   return out}
 let openDay=null;
 function log(){const ds=recorded(attType);if(openDay===null)openDay=ds[0]||'';
