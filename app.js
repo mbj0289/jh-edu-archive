@@ -556,8 +556,28 @@ function folderView(k){const S=drive[k],l=S.list[cur(k)],out=[];
   else{out.push(el('div',{className:'grid'},l.files.slice(0,S.shown).map(f=>{const b=el('button',{type:'button',className:'tile','aria-label':f.name,onclick:()=>fetchFile(k,f.id)});cget('th:'+f.id).then(t=>b.append(t?el('img',{src:t,alt:f.name}):f.name));return b})));
     if(l.files.length>S.shown)out.push(btn('사진 더 보기',()=>{S.shown+=18;render();loadThumbs()}))}
   if(!l.files.length&&!l.folders.length)out.push(muted('폴더가 비어 있습니다.'));return out}
+const SHARE_TEXT=()=>{const u=location.origin+location.pathname;return `중흥교회 교육부 앱
+
+${u}
+
+[앱 설치 방법]
+▶ 안드로이드 (크롬)
+1. 위 링크를 크롬으로 엽니다.
+2. 오른쪽 위 ⋮ 메뉴 → "홈 화면에 추가" 또는 "앱 설치"를 누릅니다.
+3. 홈 화면에 생긴 아이콘으로 실행합니다.
+
+▶ 아이폰 (사파리)
+1. 위 링크를 사파리로 엽니다. (카카오톡 안에서 열렸다면 우측 하단 ⋯ → "다른 브라우저로 열기" → Safari)
+2. 아래 가운데 공유 버튼(네모에 위쪽 화살표)을 누릅니다.
+3. "홈 화면에 추가" → "추가"를 누릅니다.
+4. 홈 화면에 생긴 아이콘으로 실행합니다.
+
+처음 열면 구글 계정으로 로그인하고, 관리자 승인 후 사용할 수 있습니다.`};
+async function shareApp(){const text=SHARE_TEXT();
+  if(navigator.share){try{await navigator.share({title:'중흥교회 교육부 앱',text});return}catch(e){if(e&&e.name==='AbortError')return}}
+  try{await navigator.clipboard.writeText(text);toast('안내 글이 복사되었습니다. 카톡 등에 붙여넣기 하세요.')}catch(e){prompt('아래 글을 복사해 공유하세요',text)}}
 function settings(){return[card(h2('gear','설정'),ME?el('p',{},el('b',{},ME.name),'  '+ME.email+' · '+(ME.admin?'관리자':ROLE_LABEL[ME.role]||'')+(ME.person&&ME.person!==ME.name?' ('+ME.person+')':'')):null,muted(lastSync?'마지막 동기화 '+new Date(lastSync).toLocaleTimeString('ko'):''),outbox.length?muted(`저장 대기 ${outbox.length}건`):null,
-  btn('지금 새로고침',async()=>{await sync();render();toast('최신 자료입니다.')},'primary'),muted('이 기기는 로그인이 유지됩니다. 빌린 기기라면 아래를 눌러 주세요.'),twice('이 기기에서 로그아웃',()=>{outbox=[];lock()}))]}
+  btn('지금 새로고침',async()=>{await sync();render();toast('최신 자료입니다.')},'primary'),btn('앱 링크 공유',shareApp,'primary'),muted('링크와 안드로이드·아이폰 설치 방법이 함께 작성됩니다.'),muted('이 기기는 로그인이 유지됩니다. 빌린 기기라면 아래를 눌러 주세요.'),twice('이 기기에서 로그아웃',()=>{outbox=[];lock()}))]}
 
 /* ---------- 사용자 관리 (관리자) : 가입 승인 · 구분 · 권한 ---------- */
 let USERS=null,usersErr='';
