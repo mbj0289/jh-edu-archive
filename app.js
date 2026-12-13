@@ -206,7 +206,7 @@ function home(){const d=recorded('student')[0],all=people('student').filter(s=>s
   const quick=[['att','check','출결 체크','예배 출석을 간편하게'],['worship','church','예배','대표기도 · 찬양악보 · 설교'],['scores','music','찬양악보','날짜별 PDF 저장·출력'],['cal','cal','캘린더','예배 및 교회 행사']];
   const att=ME?.role!=='student'&&(can('att')||can('log'));
   return[att?el('div',{className:'stats'},stat('people','전체 등록 학생',all.length,'명','#2459d6','#eaf0ff'),stat('ok','최근 출석 인원',st.present.length,'명','#1f9254','#e6f7ee'),stat('x','결석 인원',d?st.total-st.present.length:0,'명','#c93455','#fdebf0'),stat('check','교사 출석',tn,'명','#6c2bc7','#f1eaff')):null,
-    att?el('div',{className:'two'},card(h2('people','학교급별 출석 현황'),muted(d?nice(d):'아직 출석 기록이 없습니다.'),DEPTS.map(g=>{const t=st.list.filter(s=>s.dept===g).length,n=st.present.filter(s=>s.dept===g).length,p=t?Math.round(n/t*100):0;
+    att?el('div',{className:'two'},card(h2('people','출석 현황'),muted(d?nice(d):'아직 출석 기록이 없습니다.'),DEPTS.map(g=>{const t=st.list.filter(s=>s.dept===g).length,n=st.present.filter(s=>s.dept===g).length,p=t?Math.round(n/t*100):0;
       return el('div',{className:'bar'},el('span',{},g),el('div',{className:'track'},el('div',{style:`width:${p}%`})),el('span',{},`${n}/${t}명`),el('span',{className:'pct'},p+'%'))})),
       card(h2('chart','주간 출석 추이 (학생)'),trend())):null,
     ME?.role==='student'?card(h2('check','내 출석'),...(D.attendance.length?[...D.attendance].sort((a,b)=>b.date.localeCompare(a.date)).slice(0,8).map(a=>el('p',{},nice(a.date)+'  ',el('b',{className:a.mark==='p'?'':'danger'},a.mark==='p'?'✓ 출석':'결석'))):[muted('아직 출석 기록이 없습니다.')])):null,
@@ -230,7 +230,7 @@ function attendance(){const open=true,list_=sundays();if(!list_.includes(attDate
         return el('div',{className:'person'+(p?' on':'')},el('div',{className:'grow'},el('b',{},s.name),el('span',{className:'muted'},grade(s))),b)}))]));
     if(!l.length)box.append(muted('명단이 없습니다. 지정한 출석 시트의 명단이 자동으로 나타납니다.'))};
   const search=el('input',{type:'search',placeholder:'이름 찾기',value:query,oninput:()=>{query=search.value;fill()}});fill();
-  return[ME?.role==='student'?null:typeSeg(),dateRow,muted('주일만 선택됩니다. 2027년 1월 3일 주일부터 출석을 체크하며, 지난 주일도 언제든 수정할 수 있습니다.'),
+  return[ME?.role==='student'?null:typeSeg(),dateRow,
     muted(lv==='edit'?'내 권한: 전체 학생 출석 체크·수정':lv==='own'?'내 권한: 전체 학생 보기 · 담당 학생('+(myClasses().join(', ')||'담당 반 없음')+')만 체크':'내 권한: 보기만 가능'),
     el('div',{className:'stats'},stat('people','대상',list.length,'명','#2459d6','#eaf0ff'),stat('ok','출석',present.length,'명','#1f9254','#e6f7ee'),stat('x','결석',open?list.length-present.length:0,'명','#c93455','#fdebf0'),stat('chart','출석률',open&&list.length?Math.round(present.length/list.length*100):0,'%','#6c2bc7','#f1eaff')),
     muted('출석한 사람만 누르세요. 누르지 않은 사람은 결석입니다.'),
