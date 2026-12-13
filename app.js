@@ -97,6 +97,11 @@ let fpOpen=false;
 function folderPick(want,onpick){const opts=[{id:'',path:'분류 없음 (맨 위)'},...tree],cur=opts.find(o=>o.id===want)||opts[0];
   return el('div',{className:'fp'},el('button',{type:'button',className:'withicon fpbtn','aria-label':'저장할 활동 폴더','aria-expanded':String(fpOpen),onclick:()=>{fpOpen=!fpOpen;render()}},icon('folder'),el('span',{className:'grow'},cur.path),icon('chev')),
     fpOpen?el('div',{className:'fplist',role:'listbox'},opts.map(o=>el('button',{type:'button',role:'option','aria-selected':String(o.id===cur.id),className:'withicon fpopt',style:'padding-left:'+(14+(o.id?o.path.split(' / ').length-1:0)*16)+'px',onclick:()=>onpick(o.id)},icon('folder'),el('span',{className:'grow'},o.id?o.path.split(' / ').pop():o.path)))):null)}
+/* 개역개정 본문 보기: 본문을 앱에 저장하지 않고, 대한성서공회 성경 읽기 페이지(개역개정)를 새 창으로 엽니다 */
+const BCODE='gen exo lev num deu jos jdg rut 1sa 2sa 1ki 2ki 1ch 2ch ezr neh est job psa pro ecc sng isa jer lam ezk dan hos jol amo oba jon mic nam hab zep hag zec mal mat mrk luk jhn act rom 1co 2co gal eph php col 1th 2th 1ti 2ti tit phm heb jas 1pe 2pe 1jn 2jn 3jn jud rev'.split(' ');
+const bibleUrl=p=>{const m=String(p||'').match(/^(.+?) (\d+):(\d+)(?:-(\d+))?$/),i=m?BIBLE.findIndex(b=>b[0]===m[1]):-1;return i<0?null:`https://www.bskorea.or.kr/bible/korbibReadpage.php?version=GAE&book=${BCODE[i]}&chap=${m[2]}&sec=${m[3]}`};
+const bibleBtn=p=>{const get=()=>{try{return bibleUrl(typeof p==='function'?p():p)}catch(e){return null}};if(typeof p!=='function'&&!get())return null;
+  return el('button',{type:'button',className:'withicon',onclick:()=>{const u=get();u?window.open(u,'_blank','noopener'):toast('성경 본문을 확인해 주세요.')}},icon('book'),el('span',{className:'grow'},'개역개정 본문 보기'))};
 const dlBtn=(t,f,c='')=>el('button',{type:'button',onclick:f,className:c+' withicon'},icon('download'),el('span',{className:'grow'},t));
 const btn=(t,f,c='')=>el('button',{type:'button',onclick:f,className:c},t);
 const seg=(opts,cur,set)=>el('div',{className:'seg'},opts.map(([v,t])=>el('button',{type:'button','aria-pressed':String(v===cur),onclick:()=>{set(v);render()}},t)));
@@ -443,7 +448,7 @@ function formView(){const{n,item}=form,S=SCHEMA[n],inp={};
     bk.value=bi<0?0:bi;opts(ch,BIBLE[bk.value][1].length);if(m)ch.value=m[2];fillV();if(m){v1.value=m[3];v2.value=m[4]||''}
     bk.onchange=()=>{ch.value=1;fillCh()};ch.onchange=fillV;
     pass=()=>{const a1=+v1.value,b1=v2.value?+v2.value:0;if(b1&&b1<a1)throw new Error('끝 절은 시작 절보다 뒤여야 합니다.');return `${BIBLE[bk.value][0]} ${ch.value}:${a1}`+(b1&&b1!==a1?'-'+b1:'')};
-    fields.push(el('div',{className:'card',style:'box-shadow:none;gap:6px'},el('b',{},'성경 본문'),bk,el('div',{className:'row'},el('label',{className:'grow'},'장',ch),el('label',{className:'grow'},'시작 절',v1),el('label',{className:'grow'},'끝 절',v2))))}
+    fields.push(el('div',{className:'card',style:'box-shadow:none;gap:6px'},el('b',{},'성경 본문'),bk,el('div',{className:'row'},el('label',{className:'grow'},'장',ch),el('label',{className:'grow'},'시작 절',v1),el('label',{className:'grow'},'끝 절',v2)),bibleBtn(pass),muted('개역개정 본문은 대한성서공회 사이트에서 열립니다.')))}
   const file=n==='sermons'?el('input',{type:'file'}):null;if(file)fields.push(el('div',{className:'fld'},el('span',{className:'muted'},'첨부 파일 (PPT, PDF, 문서, 이미지 등 · 30MB 이하)'+(item.fileId?' · 새로 고르면 교체':'')),pick(file,'파일 선택하기','file')));
   const save=el('button',{className:'primary grow'},'저장');
   const f=el('form',{className:'card'},el('h2',{},n==='swap'?'기도 순서 바꾸기':S.name+(item.id?' 수정':' 등록')),fields,el('div',{className:'row'},save,btn('취소',()=>{form=null;render()})));
@@ -466,7 +471,7 @@ const actions=(n,x)=>ed(n==='events'?'cal':n==='periods'?'visits':n)?[btn('수�
 function searchList(n,draw){const box=el('div',{style:'display:flex;flex-direction:column;gap:12px'});
   const fill=()=>{const l=D[n].filter(x=>Object.values(x).join(' ').toLowerCase().includes(query.toLowerCase())).sort((a,b)=>b.date.localeCompare(a.date));box.replaceChildren(...(l.length?draw(l):[muted(query?'검색 결과가 없습니다.':'아직 등록한 내용이 없습니다.')]))};
   const s=el('input',{type:'search',placeholder:'검색',value:query,oninput:()=>{query=s.value;fill()}});fill();return[ed(n)?btn('+ '+SCHEMA[n].name+' 등록',()=>openForm(n),'primary'):null,s,box]}
-const sermons=()=>searchList('sermons',l=>l.map(x=>card(muted(nice(x.date)),el('h2',{},x.title),el('p',{},'📖 '+x.passage),
+const sermons=()=>searchList('sermons',l=>l.map(x=>card(muted(nice(x.date)),el('h2',{},x.title),el('p',{},'📖 '+x.passage),bibleBtn(x.passage),
   el('div',{className:'row'},x.fileId?dlBtn(x.note||'첨부 파일',()=>fetchFile('sermons',x.fileId),'primary'):null,x.url?el('a',{href:x.url,target:'_blank',rel:'noopener'},'링크 열기'):null,actions('sermons',x)))));
 const prayers=()=>searchList('prayers',l=>l.map(x=>card(muted(nice(x.date)),el('h2',{},x.person),muted([x.service,x.note].filter(Boolean).join(' · ')),el('div',{className:'row'},ed('prayers')&&x.date>=today()?btn('순서 바꾸기',()=>openForm('swap',x)):null,actions('prayers',x)))));
 function minuteCard(x){return el('details',{className:'card'},el('summary',{},el('span',{},x.title),el('span',{className:'muted'},(x.kind||'기타')+' · '+x.date)),
