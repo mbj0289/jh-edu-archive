@@ -231,7 +231,6 @@ function attendance(){const open=true,list_=sundays();if(!list_.includes(attDate
     if(!l.length)box.append(muted('명단이 없습니다. 지정한 출석 시트의 명단이 자동으로 나타납니다.'))};
   const search=el('input',{type:'search',placeholder:'이름 찾기',value:query,oninput:()=>{query=search.value;fill()}});fill();
   return[ME?.role==='student'?null:typeSeg(),dateRow,
-    muted(lv==='edit'?'내 권한: 전체 학생 출석 체크·수정':lv==='own'?'내 권한: 전체 학생 보기 · 담당 학생('+(myClasses().join(', ')||'담당 반 없음')+')만 체크':'내 권한: 보기만 가능'),
     el('div',{className:'stats'},stat('people','대상',list.length,'명','#2459d6','#eaf0ff'),stat('ok','출석',present.length,'명','#1f9254','#e6f7ee'),stat('x','결석',open?list.length-present.length:0,'명','#c93455','#fdebf0'),stat('chart','출석률',open&&list.length?Math.round(present.length/list.length*100):0,'%','#6c2bc7','#f1eaff')),
     muted('출석한 사람만 누르세요. 누르지 않은 사람은 결석입니다.'),
     el('div',{className:'chips'},['',...(hasMine?['__mine']:[]),...grades].map(g=>el('button',{type:'button','aria-pressed':String(filter===g),onclick:()=>{filter=g;render()}},g==='__mine'?'내 반':g||'전체'))),search,box]}
@@ -606,7 +605,7 @@ function usersPage(){if(USERS===null&&!usersErr)loadUsers();
         btn(off?'사용 재개':'사용 중지',async()=>{if(await saveUser(u,{active:off},off?'사용을 재개했습니다.':'사용을 중지했습니다.'))reload()}),
         twice('삭제',async()=>{try{await call('deleteUser',u.email);USERS=USERS.filter(x=>x.email!==u.email);render();toast('삭제했습니다. 다시 로그인하면 승인 대기로 새로 가입됩니다.')}catch(e){toast(e.message)}}))))});
   return out}
-const landing=g=>[muted('세부 항목을 선택해 들어가세요.'),el('div',{className:'quick',style:'grid-template-columns:repeat(auto-fit,minmax(220px,1fr))'},GROUPS[g].items.filter(i=>allowed(i[0])).map(([k,i,t,s])=>el('button',{type:'button',onclick:()=>go(k)},icon(i),el('b',{},t),el('span',{},s))))];
+const landing=g=>[el('div',{className:'quick',style:'grid-template-columns:repeat(auto-fit,minmax(220px,1fr))'},GROUPS[g].items.filter(i=>allowed(i[0])).map(([k,i,t,s])=>el('button',{type:'button',onclick:()=>go(k)},icon(i),el('b',{},t),el('span',{},s))))];
 const VIEWS={acct:acctPage,users:usersPage,worship:()=>landing('worship'),care:()=>landing('care'),members:()=>landing('members'),requests:requestsPage,visits,classes,assign:assignPage,home,att:attendance,myatt,log,roster,prayers,cal:calendar,sermons,scores,minutes,files:()=>folderView('files'),photos:()=>folderView('photos'),settings};
 
 /* ---------- 로그인 ---------- */
