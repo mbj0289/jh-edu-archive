@@ -418,7 +418,7 @@ const SCHEMA={
  prayers:{name:'대표기도',f:[F('date','날짜','date',{req:1}),F('service','예배','text',{def:'주일예배'}),F('person','기도자','text',{req:1}),F('note','메모')]},
  events:{name:'일정',f:[F('date','날짜','date',{req:1}),F('time','시간','time'),F('title','일정 이름','text',{req:1}),F('place','장소'),F('note','메모','area')]},
  sermons:{name:'설교',f:[F('date','날짜','date',{req:1}),F('title','제목','text',{req:1})]},
- minutes:{name:'회의록',f:[F('date','날짜','date',{req:1}),F('kind','회의 종류','select',{opts:KINDS}),F('title','제목','text',{req:1}),F('writer','서기'),F('students','참석 학생 수','number'),F('teachers','참석 교사 수','number'),F('offering','헌금','number'),F('content','회의 내용','area')]},
+ minutes:{name:'회의록',f:[F('date','날짜','date',{req:1}),F('kind','회의 종류','select',{opts:KINDS}),F('content','회의 내용','area')]},
 
  periods:{name:'특별 심방 기간',f:[F('title','이름 (예: 겨울수련회 심방)','text',{req:1}),F('start','시작일','date',{req:1}),F('end','종료일 (예: 수련회 전날)','date',{req:1}),F('note','메모','area')]},
  requests:{name:'기도제목',f:[F('date','날짜','date',{req:1}),F('content','기도제목','area',{req:1})]},
@@ -431,6 +431,16 @@ function openForm(n,item){const d={};SCHEMA[n].f.forEach(f=>d[f.k]=f.def||(f.opt
 function formView(){const{n,item}=form,S=SCHEMA[n],inp={};
   const fields=S.f.map(f=>{const i=f.t==='area'?el('textarea'):f.t==='select'?el('select',{},f.opts.map(o=>el('option',{value:o},o||'선택 안 함'))):el('input',{type:f.t});i.value=item[f.k]||(f.opts?f.opts[0]:'');if(f.req)i.required=true;inp[f.k]=i;return el('label',{},f.l,i)});
   let pass=null,custom=null;
+  if(n==='minutes'){const tchs=people('teacher').filter(s=>s.active!=='0'),have=new Set(String(item.attendees||'').split('|').filter(Boolean));
+    const boxes=tchs.map(t=>{const cb=el('input',{type:'checkbox',value:t.name,checked:have.has(t.name)});return[cb,el('label',{style:'flex-direction:row;gap:10px;align-items:center;font-size:16px;color:var(--ink)'},cb,t.name)]});
+    let tasks=[];try{tasks=JSON.parse(item.tasks||'[]')}catch(e){}
+    const names=[...new Set([...tchs.map(t=>t.name),...tasks.map(t=>t.who).filter(Boolean)])],rows=[],list=el('div',{style:'display:flex;flex-direction:column;gap:10px'});
+    const addRow=t=>{const tx=el('input',{type:'text',placeholder:'해야 할 일','aria-label':'할 일',value:t.t||''}),du=el('input',{type:'date','aria-label':'기한',value:t.due||''}),wh=el('select',{'aria-label':'담당자'},el('option',{value:''},'담당자 선택'),...names.map(x=>el('option',{value:x},x)));wh.value=t.who||'';
+      const box=el('div',{className:'card',style:'box-shadow:none;gap:8px'},tx,el('div',{className:'row'},el('label',{className:'grow'},'기한',du),el('label',{className:'grow'},'담당자',wh)),btn('이 일 삭제',()=>{rows.splice(rows.indexOf(o),1);box.remove()}));const o={tx,du,wh};rows.push(o);list.append(box)};
+    tasks.forEach(addRow);
+    fields.push(el('div',{className:'card',style:'box-shadow:none;gap:6px'},el('b',{},'참석자 (교사 명단에서 체크)'),...(boxes.length?boxes.map(b=>b[1]):[muted('등록된 교사가 없습니다.')])),
+      el('div',{className:'card',style:'box-shadow:none;gap:8px'},el('b',{},'기한까지 해야 할 일'),list,btn('+ 할 일 추가',()=>addRow({}))));
+    custom=()=>({attendees:boxes.filter(b=>b[0].checked).map(b=>b[0].value).join('|'),tasks:JSON.stringify(rows.map(o=>({t:o.tx.value.trim(),due:o.du.value,who:o.wh.value})).filter(t=>t.t))})}
   if(n==='contact')fields.unshift(el('p',{},el('b',{},item.name),'  '+grade(item)));
   if(n==='periods'){const sel=new Set(String(item.classes||'').split('|').filter(Boolean)),boxes=classList().map(c=>{const cb=el('input',{type:'checkbox',value:c,checked:sel.has(c)});return[cb,el('label',{style:'flex-direction:row;gap:10px;align-items:center;font-size:16px;color:var(--ink)'},cb,c)]});
     fields.push(el('p',{},el('b',{},'대상 반'),' (아무것도 선택하지 않으면 모든 반)'),...boxes.map(b=>b[1]));custom=()=>({classes:boxes.filter(b=>b[0].checked).map(b=>b[0].value).join('|')})}
@@ -473,8 +483,10 @@ function searchList(n,draw){const box=el('div',{style:'display:flex;flex-directi
 const sermons=()=>searchList('sermons',l=>l.map(x=>card(muted(nice(x.date)),el('h2',{},x.title),el('p',{},'📖 '+x.passage),bibleBtn(x.passage),
   el('div',{className:'row'},x.fileId?dlBtn(x.note||'첨부 파일',()=>fetchFile('sermons',x.fileId),'primary'):null,x.url?el('a',{href:x.url,target:'_blank',rel:'noopener'},'링크 열기'):null,actions('sermons',x)))));
 const prayers=()=>searchList('prayers',l=>l.map(x=>card(muted(nice(x.date)),el('h2',{},x.person),muted([x.service,x.note].filter(Boolean).join(' · ')),el('div',{className:'row'},ed('prayers')&&x.date>=today()?btn('순서 바꾸기',()=>openForm('swap',x)):null,actions('prayers',x)))));
-function minuteCard(x){return el('details',{className:'card'},el('summary',{},el('span',{},x.title),el('span',{className:'muted'},(x.kind||'기타')+' · '+x.date)),
-  muted([x.writer&&'서기 '+x.writer,x.students&&'학생 '+x.students+'명',x.teachers&&'교사 '+x.teachers+'명',x.offering&&'헌금 '+Number(x.offering).toLocaleString()+'원'].filter(Boolean).join(' · ')),el('p',{className:'pre'},x.content||''),el('div',{className:'row'},actions('minutes',x)))}
+function minuteCard(x){let tasks=[];try{tasks=JSON.parse(x.tasks||'[]')}catch(e){}const att=String(x.attendees||'').split('|').filter(Boolean);
+  return el('details',{className:'card'},el('summary',{},el('span',{},x.title||(x.kind||'회의')+' 회의록'),el('span',{className:'muted'},(x.kind||'기타')+' · '+x.date)),
+  muted([x.writer&&'서기 '+x.writer,x.students&&'학생 '+x.students+'명',x.teachers&&'교사 '+x.teachers+'명',x.offering&&'헌금 '+Number(x.offering).toLocaleString()+'원'].filter(Boolean).join(' · ')),el('p',{className:'pre'},x.content||''),att.length?el('p',{},el('b',{},'참석 '+att.length+'명 '),att.join(', ')):null,
+  tasks.length?el('div',{},el('b',{},'해야 할 일'),...tasks.map(t=>el('p',{},'☐ '+t.t,muted([t.who&&'담당 '+t.who,t.due&&'기한 '+nice(t.due)].filter(Boolean).join(' · '))))):null,el('div',{className:'row'},actions('minutes',x)))}
 function minutes(){const[add_,s,box]=searchList('minutes',l=>{const f=l.filter(x=>!minuteKind||(x.kind||'기타')===minuteKind);const key=x=>minuteView==='date'?x.date:(x.kind||'기타');
     const keys=[...new Set(f.map(key))];if(minuteView==='kind')keys.sort((a,b)=>KINDS.indexOf(a)-KINDS.indexOf(b));
     return keys.length?keys.flatMap(k=>[el('h3',{className:'group'},minuteView==='date'?nice(k):k,el('span',{className:'muted'},f.filter(x=>key(x)===k).length+'건')),...f.filter(x=>key(x)===k).map(minuteCard)]):[muted('해당하는 기록이 없습니다.')]});
