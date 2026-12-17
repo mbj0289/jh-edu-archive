@@ -125,3 +125,8 @@ label.chk{flex-direction:row;align-items:center;justify-content:flex-start;gap:1
 .inc{color:#1f9254}.exp{color:#c93455}.err{color:#c93455}
 
 .stats.one{grid-template-columns:1fr}.stats.one .stat{width:100%}.stats.one .stat b{font-size:30px}
+
+.frow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:10px 12px}
+.frow b{font-size:15px;font-weight:600}
+.ftile{width:36px;height:36px;border-radius:10px;background:#eaf0ff;color:#2459d6;display:grid;place-items:center;flex:none}
+.ftile .i{width:20px;height:20px}
