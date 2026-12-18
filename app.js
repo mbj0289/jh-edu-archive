@@ -568,7 +568,7 @@ function folderView(k){const S=drive[k],l=S.list[cur(k)],out=[];
     const orig=el('input',{type:'checkbox'}),f=el('input',{type:'file',accept:'image/*',multiple:true,disabled:uploading,onchange:()=>uploadPhotos([...f.files],orig.checked,want)}),nm=el('input',{type:'text',placeholder:'새 활동 폴더 이름 (예: 2027 여름성경학교)',maxLength:60,'aria-label':'새 폴더 이름'});
     out.push(card(h2('photo','사진 올리기'),el('div',{className:'fld'},el('span',{className:'muted'},'① 활동 폴더 선택'),target),el('div',{className:'row'},el('div',{className:'grow'},nm),btn('+ 폴더 만들기',()=>newFolder(nm.value,want))),el('div',{className:'fld'},el('span',{className:'muted'},'② 사진 선택 (여러 장 가능)'),pick(f,'사진 선택하기','photo')),el('label',{className:'row chk'},orig,el('span',{className:'muted'},'원본 화질로 올리기'))))}
   if(k==='ppt'&&ed('ppt')){const f=el('input',{type:'file',multiple:true,disabled:uploading,onchange:()=>uploadPpts([...f.files])});
-    out.push(card(h2('slides','PPT 올리기'),muted((S.path.at(-1)?`'${S.path.at(-1).name}' 폴더`:'PPT 폴더')+'에 저장됩니다. (30MB 이하)'),pick(f,'파일 선택하기','file')))}
+    out.push(card(h2('slides','PPT 올리기'),pick(f,'파일 선택하기','file')))}
   if(S.path.length)out.push(btn('‹ 상위 폴더 ('+S.path.at(-1).name+')',()=>{S.path.pop();uploadTarget=null;render();openFolder(k)}));
   if(!l)return out;
   if(k==='photos'&&l.folders.length)out.push(el('h3',{className:'group'},'활동 앨범',el('span',{className:'muted'},l.folders.length+'개')));
