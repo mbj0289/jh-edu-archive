@@ -130,3 +130,5 @@ label.chk{flex-direction:row;align-items:center;justify-content:flex-start;gap:1
 .frow b{font-size:15px;font-weight:600}
 .ftile{width:36px;height:36px;border-radius:10px;background:#eaf0ff;color:#2459d6;display:grid;place-items:center;flex:none}
 .ftile .i{width:20px;height:20px}
+
+textarea.sharebox{width:100%;font:14px/1.5 inherit;padding:10px;border:1px solid var(--line);border-radius:10px;background:#f5f7fd;color:var(--ink);resize:vertical}

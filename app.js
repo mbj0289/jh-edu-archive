@@ -598,12 +598,22 @@ ${u}
 3. "홈 화면에 추가" → "추가"를 누릅니다.
 4. 홈 화면에 생긴 아이콘으로 실행합니다.
 
+▶ 컴퓨터 (크롬·엣지)
+1. 위 링크를 크롬 또는 엣지로 엽니다.
+2. 주소창 오른쪽 끝의 설치 아이콘(모니터에 아래 화살표)을 누르고 "설치"를 누릅니다.
+   (보이지 않으면 오른쪽 위 ⋮ 메뉴 → "저장 및 공유" → "앱으로 설치" / 엣지는 ⋯ → "앱" → "이 사이트를 앱으로 설치")
+3. 바탕화면·시작 메뉴에 생긴 아이콘으로 실행합니다.
+   ※ 맥 사파리는 파일 → "Dock에 추가"를 누릅니다.
+
 처음 열면 구글 계정으로 로그인하고, 관리자 승인 후 사용할 수 있습니다.`};
+let shareOpen=false;
+async function copyShare(){const text=SHARE_TEXT();try{await navigator.clipboard.writeText(text);toast('안내 글을 복사했습니다. 카톡 등에 붙여넣기 하세요.')}catch(e){const t=document.querySelector('#view textarea.sharebox');if(t){t.focus();t.select();try{document.execCommand('copy');toast('안내 글을 복사했습니다.');return}catch(x){}}toast('아래 글을 직접 선택해 복사하세요.')}}
 async function shareApp(){const text=SHARE_TEXT();
-  if(navigator.share){try{await navigator.share({title:'중흥교회 교육부 앱',text});return}catch(e){if(e&&e.name==='AbortError')return}}
-  try{await navigator.clipboard.writeText(text);toast('안내 글이 복사되었습니다. 카톡 등에 붙여넣기 하세요.')}catch(e){prompt('아래 글을 복사해 공유하세요',text)}}
+  if(navigator.share&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({title:'중흥교회 교육부 앱',text});return}catch(e){if(e&&e.name==='AbortError')return}}
+  shareOpen=true;render();copyShare()}
+const shareBox=()=>shareOpen?el('div',{className:'fld'},el('textarea',{className:'sharebox',readOnly:true,rows:12,'aria-label':'공유할 안내 글',value:SHARE_TEXT(),onfocus:e=>e.target.select()}),el('div',{className:'row'},btn('안내 글 복사',copyShare,'primary'),btn('닫기',()=>{shareOpen=false;render()}))):null;
 function settings(){return[card(h2('gear','설정'),ME?el('p',{},el('b',{},ME.name),'  '+ME.email+' · '+(ME.admin?'관리자':ROLE_LABEL[ME.role]||'')+(ME.person&&ME.person!==ME.name?' ('+ME.person+')':'')):null,muted(lastSync?'마지막 동기화 '+new Date(lastSync).toLocaleTimeString('ko'):''),outbox.length?muted(`저장 대기 ${outbox.length}건`):null,
-  btn('지금 새로고침',async()=>{await sync();render();toast('최신 자료입니다.')},'primary'),btn('앱 링크 공유',shareApp,'primary'),muted('링크와 안드로이드·아이폰 설치 방법이 함께 작성됩니다.'),muted('이 기기는 로그인이 유지됩니다. 빌린 기기라면 아래를 눌러 주세요.'),twice('이 기기에서 로그아웃',()=>{outbox=[];lock()}))]}
+  btn('지금 새로고침',async()=>{await sync();render();toast('최신 자료입니다.')},'primary'),btn('앱 링크 공유',shareApp,'primary'),muted('링크와 안드로이드·아이폰 설치 방법이 함께 작성됩니다. PC에서는 안내 글이 복사됩니다.'),shareBox(),muted('이 기기는 로그인이 유지됩니다. 빌린 기기라면 아래를 눌러 주세요.'),twice('이 기기에서 로그아웃',()=>{outbox=[];lock()}))]}
 
 /* ---------- 사용자 관리 (관리자) : 가입 승인 · 구분 · 권한 ---------- */
 let USERS=null,usersErr='';
