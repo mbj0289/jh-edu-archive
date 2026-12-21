@@ -369,7 +369,7 @@ function classes(){const cl=classList().filter(mineClass);if(cClass&&!cl.include
         (ed('classes')?btn('수정',()=>openForm('contact',s)):null)))))});
   if(!cl.length)out.push(muted('등록된 학생이 없습니다.'));return out}
 function assignPage(){const ts=people('teacher').filter(t=>t.active!=='0'),cl=classList(),free=cl.filter(c=>!teachersOf(c).length);
-  return[muted('교사를 눌러 맡을 반을 고르면, 그 반의 결석 학생이 해당 교사의 전화 심방 목록에 나타납니다.'),free.length?card(el('b',{className:'danger'},'담당 목자(교사)가 없는 반'),el('div',{className:'names'},free.map(c=>el('span',{},c)))):null,
+  return[muted('교사를 눌러 맡을 반을 고르면, 그 반의 결석 학생이 해당 교사의 전화 심방 목록에 나타납니다.'),free.length?card(el('b',{className:'danger'},'담당 목자(교사)가 없는 목장'),el('div',{className:'names'},free.map(c=>el('span',{},c)))):null,
     ...ts.map(t=>card(el('h2',{},t.name),el('div',{className:'names'},teacherClasses(t).length?teacherClasses(t).map(c=>el('span',{},c)):[muted('배정된 반 없음')]),(ed('assign')?btn('반 배정',()=>openForm('assign',t),'primary'):null))),
     ts.length?null:muted('등록된 교사가 없습니다.')]}
 let vStatus='todo',vClass='',vTeacher='',vMode='regular';
