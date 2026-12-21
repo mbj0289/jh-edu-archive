@@ -364,6 +364,7 @@ function classes(){const cl=classList().filter(mineClass);if(cClass&&!cl.include
       l.map(s=>el('div',{className:'person',style:'flex-wrap:wrap'},
         el('div',{style:'display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:6px 12px;flex:1'},
           el('div',{},el('span',{className:'muted'},'학년'),el('b',{style:'display:block'},grade(s))),el('div',{},el('span',{className:'muted'},'이름'),el('b',{style:'display:block'},s.name)),
+          s.type==='teacher'?null:el('div',{},el('span',{className:'muted'},'학교'),el('b',{style:'display:block'},s.school||'-')),
           el('div',{},el('span',{className:'muted'},'학생 전화번호'),el('div',{},telLink('📞',s.phone))),el('div',{},el('span',{className:'muted'},'학부모 전화번호'),el('div',{},telLink('📞',s.parent))),el('div',{style:'grid-column:1/-1'},el('span',{className:'muted'},'주소'),el('div',{},s.address||'-'))),
         (ed('classes')?btn('수정',()=>openForm('contact',s)):null)))))});
   if(!cl.length)out.push(muted('등록된 학생이 없습니다.'));return out}
@@ -397,6 +398,7 @@ function specialVisits(){const t=people('teacher').find(x=>x.id===vTeacher),mine
               el('div',{className:'row'},telLink('📞 학생',s.phone),telLink('📞 학부모',s.parent)),note),b)}))}),
       cls.length?null:muted('대상 반이 없습니다.')))});
   if(!ps.length)out.push(muted('설정한 특별 심방 기간이 없습니다.'));return out}
+const vOpen=new Set();
 function visits(){if(vMode==='special')return[seg([['regular','정기 심방 (결석)'],['special','특별 심방']],vMode,v=>vMode=v),...specialVisits()];
   const all=absences(),t=people('teacher').find(x=>x.id===vTeacher),mine=t?teacherClasses(t):null;
   const base=all.filter(x=>!mine||mine.includes(grade(x.s))),todo=base.filter(x=>!x.done),over=todo.filter(x=>today()>x.due);
@@ -409,12 +411,18 @@ function visits(){if(vMode==='special')return[seg([['regular','정기 심방 (�
   const groups=[...new Set(shown.map(x=>grade(x.s)))];
   groups.forEach(c=>{const rows=shown.filter(x=>grade(x.s)===c).sort((p,q)=>q.d.localeCompare(p.d)||p.s.name.localeCompare(q.s.name,'ko')),tn=teachersOf(c);
     out.push(card(el('h2',{},icon('phone'),c,el('span',{className:'muted',style:'margin-left:auto'},rows.length+'건')),muted(tn.length?'담당 교사: '+tn.map(x=>x.name).join(', '):'담당 교사 미배정'),
-      rows.map(({d,s,v,done,due})=>{const late=!done&&today()>due,save=ch=>change('saveItem','visits',{id:d+'_'+s.id,date:d,sid:s.id,at:today(),done:v?.done||'',note:v?.note||'',...ch});
-        const note=el('textarea',{placeholder:'심방 내용 (통화 내용, 기도제목 등)',value:v?.note||'',maxLength:1000,rows:2,style:'min-height:64px','aria-label':s.name+' 심방 내용',onchange:()=>save({note:note.value.trim()})});
+      rows.map(({d,s,v,done,due})=>{const key=d+'_'+s.id,late=!done&&today()>due,save=ch=>change('saveItem','visits',{id:key,date:d,sid:s.id,at:today(),done:v?.done||'',note:v?.note||'',how:v?.how||'',...ch});
         const b=btn(done?'✓ 완료':'전화 완료',()=>save({done:done?'':'1'}),'att');b.setAttribute('aria-pressed',String(done));b.setAttribute('aria-label',s.name+' 전화 심방 완료');b.disabled=!ed('visits');
-        return el('div',{className:'person'+(done?' on':''),style:'flex-wrap:wrap;align-items:flex-start'},el('div',{className:'grow',style:'min-width:200px;display:flex;flex-direction:column;gap:4px'},
+        let area;
+        if(vOpen.has(key)&&ed('visits')){const how=el('select',{'aria-label':'심방 방법'},...['전화','문자','방문','기타'].map(x=>el('option',{value:x},x))),at=el('input',{type:'date','aria-label':'심방한 날',value:v?.at||today()}),
+            note=el('textarea',{placeholder:'심방 내용 (통화 내용, 학생 상황, 기도제목 등)',value:v?.note||'',maxLength:1000,rows:4,style:'min-height:96px','aria-label':s.name+' 심방 내용'}),cb=el('input',{type:'checkbox',checked:!done});how.value=v?.how||'전화';
+          area=el('div',{className:'card',style:'box-shadow:none;gap:8px;width:100%'},el('div',{className:'row'},el('label',{className:'grow'},'방법',how),el('label',{className:'grow'},'심방한 날',at)),note,el('label',{className:'chk'},cb,'저장하면서 심방 완료로 표시'),
+            el('div',{className:'row'},btn('저장',()=>{if(!note.value.trim())return toast('심방 내용을 입력해 주세요.');vOpen.delete(key);save({note:note.value.trim(),how:how.value,at:at.value||today(),done:cb.checked?'1':(v?.done||'')})},'primary'),btn('취소',()=>{vOpen.delete(key);render()})))}
+        else area=el('div',{style:'display:flex;flex-direction:column;gap:6px;width:100%'},v?.note?el('div',{className:'vnote'},el('b',{},'📝 '+(v.how||'전화')+' 심방'+(v.at?' · '+short(v.at):'')+(v.by?' · '+v.by:'')),el('p',{className:'pre'},v.note)):null,
+            ed('visits')?btn(v?.note?'심방 내용 수정':'심방 내용 작성',()=>{vOpen.add(key);render()},v?.note?'':'primary'):null);
+        return el('div',{className:'person'+(done?' on':''),style:'flex-wrap:wrap;align-items:flex-start'},el('div',{className:'grow',style:'min-width:200px;display:flex;flex-direction:column;gap:6px'},
           el('b',{},s.name),el('span',{className:late?'danger':'muted'},`${nice(d)} 결석 · `+(done?'심방 완료'+(v.at?' ('+short(v.at)+')':''):late?'기한 지남 ('+short(due)+')':short(due)+'까지')),
-          el('div',{className:'row'},telLink('📞 학생',s.phone),telLink('📞 학부모',s.parent)),note),b)})));});
+          el('div',{className:'row'},telLink('📞 학생',s.phone),telLink('📞 학부모',s.parent)),area),b)})));});
   if(!groups.length)out.push(muted(vStatus==='todo'?'전화 심방할 결석 학생이 없습니다. 🎉':'완료한 심방이 없습니다.'));return out}
 let cClass='',reqType='student';
 function requestsPage(){const l=D.requests.filter(x=>x.type===reqType&&Object.values(x).join(' ').toLowerCase().includes(query.toLowerCase())).sort((p,q)=>q.date.localeCompare(p.date));
@@ -433,9 +441,9 @@ const SCHEMA={
 
  periods:{name:'특별 심방 기간',f:[F('title','이름 (예: 겨울수련회 심방)','text',{req:1}),F('start','시작일','date',{req:1}),F('end','종료일 (예: 수련회 전날)','date',{req:1}),F('note','메모','area')]},
  requests:{name:'기도제목',f:[F('date','날짜','date',{req:1}),F('content','기도제목','area',{req:1})]},
- contact:{name:'연락처',f:[F('phone','학생 전화번호','tel'),F('parent','학부모 전화번호','tel'),F('address','주소'),F('birth','생년월일 (예: 2012-03-04)'),F('memo','비고')]},
+ contact:{name:'연락처',f:[F('school','학교 (예: 중흥초등학교)'),F('phone','학생 전화번호','tel'),F('parent','학부모 전화번호','tel'),F('address','주소'),F('birth','생년월일 (예: 2012-03-04)'),F('memo','비고')]},
  assign:{name:'반 배정',f:[]},
- person:{name:'명단',f:[F('dept','학교급 (교사는 비워 두기)','select',{opts:['',...DEPTS]}),F('name','이름','text',{req:1}),F('cls','학년 또는 반 (예: 2학년)'),F('phone','학생 전화번호','tel'),F('parent','학부모 전화번호','tel'),F('address','주소'),F('birth','생년월일 (예: 2012-03-04)'),F('memo','비고')]},
+ person:{name:'명단',f:[F('dept','학교급 (교사는 비워 두기)','select',{opts:['',...DEPTS]}),F('name','이름','text',{req:1}),F('cls','학년 또는 반 (예: 2학년)'),F('school','학교 (학생만)'),F('phone','학생 전화번호','tel'),F('parent','학부모 전화번호','tel'),F('address','주소'),F('birth','생년월일 (예: 2012-03-04)'),F('memo','비고')]},
  swap:{name:'순서 바꾸기',f:[]}
 };
 function openForm(n,item){const d={};SCHEMA[n].f.forEach(f=>d[f.k]=f.def||(f.opts?f.opts[0]:''));d.date=n==='prayers'||n==='sermons'?nextSunday():n==='events'?day:today();if(n==='periods'){d.start=today();d.end=add(today(),7)}if(n==='requests'){d.type=reqType;d.who=''}form={n,item:item?{...item}:d};ready=null;render();scrollTo(0,0)}
@@ -474,7 +482,7 @@ function formView(){const{n,item}=form,S=SCHEMA[n],inp={};
   const f=el('form',{className:'card'},el('h2',{},n==='swap'?'기도 순서 바꾸기':S.name+(item.id?' 수정':' 등록')),fields,el('div',{className:'row'},save,btn('취소',()=>{form=null;render()})));
   f.onsubmit=async e=>{e.preventDefault();const out={id:item.id||uid()};for(const k in inp)out[k]=inp[k].value.trim();
     if(pass){try{out.passage=pass()}catch(err){return toast(err.message)}}
-    if(n==='contact'){form=null;return change('updatePerson',item.id,{phone:out.phone,parent:out.parent,address:out.address,birth:out.birth,memo:out.memo})}
+    if(n==='contact'){form=null;return change('updatePerson',item.id,{school:out.school,phone:out.phone,parent:out.parent,address:out.address,birth:out.birth,memo:out.memo})}
     if(n==='swap'){const o=custom().other;form=null;if(!o){render();return toast('바꿀 날짜를 고르세요.')}return change('swapPrayers',item.date,o)}
     if(n==='assign'){form=null;return change('updatePerson',item.id,custom())}
     if(n==='periods'&&out.end<out.start)return toast('종료일은 시작일보다 뒤여야 합니다.');
