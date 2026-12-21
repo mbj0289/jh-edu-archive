@@ -168,10 +168,10 @@ function dayStat(t,d){const p=presentOn(d),list=people(t).filter(s=>s.active!=='
 const bySchool=list=>[...DEPTS,'교사','부서 미지정'].map(g=>[g,list.filter(s=>school(s)===g)]).filter(([,l])=>l.length);
 
 /* ---------- 화면 ---------- */
-const PAGES={home:['home','대시보드'],notices:['bell','공지사항'],att:['check','출결 체크'],myatt:['people','반 출결'],log:['chart','누적 기록'],visits:['phone','전화 심방'],classes:['list','목장 명단'],assign:['people','교사 반 배정'],roster:['people','전체 명단'],prayers:['pray','대표기도'],requests:['pray','기도제목'],cal:['cal','캘린더'],sermons:['book','설교'],scores:['music','찬양악보'],minutes:['pen','회의록'],ppt:['slides','PPT'],files:['folder','자료실'],photos:['photo','사진첩'],acct:['coin','회계'],settings:['gear','설정'],users:['check','사용자 관리'],worship:['church','예배'],care:['heart','심방·기도'],members:['people','명단']};
+const PAGES={home:['home','대시보드'],notices:['bell','공지사항'],att:['check','출결 체크'],myatt:['people','반 출결'],log:['chart','누적 기록'],visits:['phone','전화 심방'],classes:['list','목장 명단'],assign:['people','목장 배정'],roster:['people','전체 명단'],prayers:['pray','대표기도'],requests:['pray','기도제목'],cal:['cal','캘린더'],sermons:['book','설교'],scores:['music','찬양악보'],minutes:['pen','회의록'],ppt:['slides','PPT'],files:['folder','자료실'],photos:['photo','사진첩'],acct:['coin','회계'],settings:['gear','설정'],users:['check','사용자 관리'],worship:['church','예배'],care:['heart','심방·기도'],members:['people','명단']};
 const GROUPS={worship:{items:[['prayers','pray','대표기도','이번 주 대표기도 순서'],['scores','music','찬양악보','날짜별 악보 업로드 · PDF 저장 · 출력'],['sermons','book','설교','제목 · 성경 본문 · 첨부 파일'],['ppt','slides','PPT','예배 PPT 올리기 · 내려받기']]},
  care:{items:[['visits','phone','전화 심방','결석 · 특별 심방 확인과 심방 내용'],['requests','pray','기도제목','학생 · 교사 기도제목']]},
- members:{items:[['roster','people','전체 명단','학교급별 학생 · 교사 명단'],['classes','list','목장 명단','학년 · 이름 · 학생/학부모 전화번호'],['assign','people','교사 반 배정','교사별 담당 반 지정']]}};
+ members:{items:[['roster','people','전체 명단','학교급별 학생 · 교사 명단'],['classes','list','목장 명단','학년 · 이름 · 학생/학부모 전화번호'],['assign','people','목장 배정','교사별 담당 반 지정']]}};
 const SUB2G={};for(const[g,x]of Object.entries(GROUPS))x.items.forEach(i=>SUB2G[i[0]]=g);
 const MENU=['home','notices','att','myatt','log','worship','cal','care','members','acct','minutes','files','photos','users','settings'];
 let group=null;
@@ -632,7 +632,7 @@ function settings(){return[card(h2('gear','설정'),ME?el('p',{},el('b',{},ME.na
 
 /* ---------- 사용자 관리 (관리자) : 가입 승인 · 구분 · 권한 ---------- */
 let USERS=null,usersErr='';
-const PERM_ROWS=[['att','출결 체크'],['acct','회계 장부'],['log','누적 기록',1],['visits','전화 심방'],['classes','목장 명단'],['assign','교사 반 배정'],['roster','전체 명단'],['prayers','대표기도'],['requests','기도제목'],['cal','캘린더'],['notices','공지사항'],['sermons','설교'],['scores','찬양악보'],['minutes','회의록'],['ppt','예배 PPT'],['files','자료실',1],['photos','사진첩']];
+const PERM_ROWS=[['att','출결 체크'],['acct','회계 장부'],['log','누적 기록',1],['visits','전화 심방'],['classes','목장 명단'],['assign','목장 배정'],['roster','전체 명단'],['prayers','대표기도'],['requests','기도제목'],['cal','캘린더'],['notices','공지사항'],['sermons','설교'],['scores','찬양악보'],['minutes','회의록'],['ppt','예배 PPT'],['files','자료실',1],['photos','사진첩']];
 const ROLE_NOTE={student:'캘린더 · 기도제목 · 사진첩 보기, 본인 출석 여부만 확인',teacher:'전체 학생 출결 보기 · 자기 반 출석 체크 · 심방 · 기도제목 · 사진 올리기/삭제, 대표기도 순서 바꾸기, 자료 내려받기, 나머지는 보기만 (연락처·주소는 자기 반만)',treasurer:'교사 기본 권한 + 회계 장부 작성',clerk:'교사 기본 권한 + 회의록 작성 + 전체 반 출결 체크 작성',manager:'모든 메뉴 보기 · 수정 (가입 승인 제외)',head:'모든 메뉴 보기 · 수정 (가입 승인 제외)',pastor:'모든 메뉴 보기 · 수정 (가입 승인 제외)'};
 async function loadUsers(){try{USERS=await call('listUsers');usersErr=''}catch(e){usersErr=e.message}if(page==='users'&&!typing())render()}
 async function saveUser(u,patch,msg){try{await call('setUser',u.email,patch);toast(msg||'저장했습니다.');return true}catch(e){toast(e.message);return false}}
