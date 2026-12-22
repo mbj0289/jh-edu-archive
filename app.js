@@ -7,7 +7,7 @@ const KINDS=['전체 회의','임원 회의'],OLD='이전 기록',kindOf=x=>KIND
 const START='2027-01-03';
 const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
 const json=(k,d)=>{try{return JSON.parse(ls.get(k))||d}catch(e){return d}};
-const EMPTY=()=>({students:[],attendance:[],prayers:[],events:[],sermons:[],notices:[],bdays:[],minutes:[],scores:[],visits:[],periods:[],requests:[]});
+const EMPTY=()=>({students:[],attendance:[],prayers:[],events:[],sermons:[],notices:[],visitex:[],bdays:[],minutes:[],scores:[],visits:[],periods:[],requests:[]});
 let ME=json('jh_me',null),PEND=0;
 const ROLE_LABEL={student:'학생',teacher:'교사',head:'부장',pastor:'교역자',treasurer:'회계',clerk:'서기',manager:'총무',admin:'관리자'};
 const isTeacherRole=()=>['teacher','treasurer','clerk'].includes(ME?.role);
@@ -373,9 +373,18 @@ function assignPage(){const ts=people('teacher').filter(t=>t.active!=='0'),cl=cl
     ...ts.map(t=>card(el('h2',{},t.name),el('div',{className:'names'},teacherClasses(t).length?teacherClasses(t).map(c=>el('span',{},c)):[muted('배정된 목장 없음')]),(ed('assign')?btn('목장 배정',()=>openForm('assign',t),'primary'):null))),
     ts.length?null:muted('등록된 교사가 없습니다.')]}
 let vStatus='todo',vClass='',vTeacher='',vMode='regular';
+let vEx=null;
+function exceptionCard(){const ex=D.visitex,stu=people('student').filter(mineStu).filter(s=>!ex.some(x=>x.sid===s.id)).sort((a,b)=>a.name.localeCompare(b.name,'ko'));
+  const rows=ex.map(x=>({x,s:D.students.find(s=>s.id===x.sid)})).filter(r=>r.s).sort((a,b)=>a.s.name.localeCompare(b.s.name,'ko'));
+  let form=null;
+  if(ed('visits')){const sel=el('select',{'aria-label':'예외 학생'},el('option',{value:''},'학생 선택'),...stu.map(s=>el('option',{value:s.id},s.name+' ('+grade(s)+')'))),why=el('input',{type:'text',placeholder:'사유 (예: 장기 결석 중 · 해외 체류 · 이사)',maxLength:100,'aria-label':'예외 사유'});
+    if(vEx){sel.value=vEx.sid;if(!sel.value){const s=D.students.find(x=>x.id===vEx.sid);if(s)sel.append(el('option',{value:s.id},s.name));sel.value=vEx.sid}}
+    form=el('div',{className:'fld'},sel,why,btn('예외 학생으로 등록',()=>{if(!sel.value)return toast('학생을 선택해 주세요.');vEx=null;change('saveItem','visitex',{id:'ex_'+sel.value,sid:sel.value,reason:why.value.trim()});toast('심방 예외 학생으로 등록했습니다.')},'primary'))}
+  return card(h2('phone','심방 예외 학생'),...(rows.length?rows.map(({x,s})=>el('div',{className:'row',style:'align-items:center'},el('div',{className:'grow'},el('b',{},s.name),muted(grade(s)+(x.reason?' · '+x.reason:'')+(x.by?' · '+x.by:''))),ed('visits')?twice('해제',()=>change('deleteItem','visitex',x.id)):null)):[muted('등록된 예외 학생이 없습니다.')]),form)}
 function absences(){const lim=add(today(),-63),out=[];
   for(const d of recorded('student')){if(d<lim||d>today())continue;const{list,present}=dayStat('student',d),on=new Set(present.map(s=>s.id));
-    for(const s of list.filter(mineStu))if(!on.has(s.id)){const v=D.visits.find(x=>x.id===d+'_'+s.id);out.push({d,s,v,done:v?.done==='1',due:add(d,7)})}}return out}
+    const ex=new Set(D.visitex.map(x=>x.sid));
+    for(const s of list.filter(mineStu))if(!on.has(s.id)&&!ex.has(s.id)){const v=D.visits.find(x=>x.id===d+'_'+s.id);out.push({d,s,v,done:v?.done==='1',due:add(d,7)})}}return out}
 const short=s=>`${+s.slice(5,7)}/${+s.slice(8)}`;
 const periodClasses=p=>String(p.classes||'').split('|').filter(Boolean);
 const periodState=p=>today()<p.start?'예정':today()>p.end?'종료':'진행 중';
@@ -422,7 +431,8 @@ function visits(){if(vMode==='special')return[seg([['regular','정기 심방 (�
             ed('visits')?btn(v?.note?'심방 내용 수정':'심방 내용 작성',()=>{vOpen.add(key);render()},v?.note?'':'primary'):null);
         return el('div',{className:'person'+(done?' on':''),style:'flex-wrap:wrap;align-items:flex-start'},el('div',{className:'grow',style:'min-width:200px;display:flex;flex-direction:column;gap:6px'},
           el('b',{},s.name),el('span',{className:late?'danger':'muted'},`${nice(d)} 결석 · `+(done?'심방 완료'+(v.at?' ('+short(v.at)+')':''):late?'기한 지남 ('+short(due)+')':short(due)+'까지')),
-          el('div',{className:'row'},telLink('📞 학생',s.phone),telLink('📞 학부모',s.parent)),area),b)})));});
+          el('div',{className:'row'},telLink('📞 학생',s.phone),telLink('📞 학부모',s.parent)),area,ed('visits')&&!done?el('button',{type:'button',className:'linkbtn',onclick:()=>{vEx={sid:s.id,reason:''};render();setTimeout(()=>document.querySelector('[aria-label="예외 사유"]')?.scrollIntoView({block:'center'}),60)}},'심방 예외로 등록'):null),b)})));});
+  out.push(exceptionCard());
   if(!groups.length)out.push(muted(vStatus==='todo'?'전화 심방할 결석 학생이 없습니다. 🎉':'완료한 심방이 없습니다.'));return out}
 let cClass='',reqType='student';
 function requestsPage(){const l=D.requests.filter(x=>x.type===reqType&&Object.values(x).join(' ').toLowerCase().includes(query.toLowerCase())).sort((p,q)=>q.date.localeCompare(p.date));

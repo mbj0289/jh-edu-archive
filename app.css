@@ -134,3 +134,4 @@ label.chk{flex-direction:row;align-items:center;justify-content:flex-start;gap:1
 textarea.sharebox{width:100%;font:14px/1.5 inherit;padding:10px;border:1px solid var(--line);border-radius:10px;background:#f5f7fd;color:var(--ink);resize:vertical}
 .notice{padding:8px 0;border-top:1px solid var(--line)}.notice:first-of-type{border-top:0}.notice p{margin:4px 0}
 .vnote{background:#f5f7fd;border-radius:10px;padding:8px 10px}.vnote b{font-size:13px}.vnote p{margin:4px 0 0}
+.linkbtn{background:none;border:0;color:#2459d6;font:inherit;font-size:13px;padding:2px 0;text-align:left;text-decoration:underline;width:auto;min-height:0;box-shadow:none}
