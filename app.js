@@ -513,7 +513,8 @@ const noticeCard=x=>card(muted(nice(x.date)),el('h2',{},x.title),x.content?el('p
 const notices=()=>searchList('notices',l=>l.map(noticeCard));
 const sermons=()=>searchList('sermons',l=>l.map(x=>card(muted(nice(x.date)),el('h2',{},x.title),el('p',{},'📖 '+x.passage),bibleBtn(x.passage),
   el('div',{className:'row'},x.fileId?dlBtn(x.note||'첨부 파일',()=>fetchFile('sermons',x.fileId),'primary'):null,x.url?el('a',{href:x.url,target:'_blank',rel:'noopener'},'링크 열기'):null,actions('sermons',x)))));
-const prayers=()=>searchList('prayers',l=>l.map(x=>card(muted(nice(x.date)),el('h2',{},x.person),muted([x.service,x.note].filter(Boolean).join(' · ')),el('div',{className:'row'},ed('prayers')&&x.date>=today()?btn('순서 바꾸기',()=>openForm('swap',x)):null,actions('prayers',x)))));
+const prayerOrder=l=>{const t=today();return[...l.filter(x=>x.date>=t).sort((a,b)=>a.date.localeCompare(b.date)),...l.filter(x=>x.date<t).sort((a,b)=>b.date.localeCompare(a.date))]};
+const prayers=()=>searchList('prayers',l=>prayerOrder(l).map(x=>card(muted(nice(x.date)),el('h2',{},x.person),muted([x.service,x.note].filter(Boolean).join(' · ')),el('div',{className:'row'},ed('prayers')&&x.date>=today()?btn('순서 바꾸기',()=>openForm('swap',x)):null,actions('prayers',x)))));
 function minuteCard(x){let tasks=[];try{tasks=JSON.parse(x.tasks||'[]')}catch(e){}const att=String(x.attendees||'').split('|').filter(Boolean);
   return el('details',{className:'card'},el('summary',{},el('span',{},x.title||kindOf(x)+' 회의록'),el('span',{className:'muted'},kindOf(x)+' · '+x.date)),
   muted([x.writer&&'서기 '+x.writer,x.students&&'학생 '+x.students+'명',x.teachers&&'교사 '+x.teachers+'명',x.offering&&'헌금 '+Number(x.offering).toLocaleString()+'원'].filter(Boolean).join(' · ')),el('p',{className:'pre'},x.content||''),att.length?el('p',{},el('b',{},'참석 '+att.length+'명 '),att.join(', ')):null,
