@@ -585,21 +585,21 @@ async function uploadPhotos(files,original,id){if(uploading)return;uploading=tru
   for(const f of files){try{let p={blob:f,type:f.type,name:f.name};if(!original){try{const j=await toJpeg(f,2560,.85);if(j.blob.size<f.size)p={blob:j.blob,type:'image/jpeg',name:f.name.replace(/\.\w+$/,'')+'.jpg'}}catch(e){}}
       await call('uploadPhoto',id,{name:p.name,type:p.type,data:await b64(p.blob)})}catch(e){fail.push(f.name+' ('+e.message+')')}}
   uploading=false;render();await openFolder('photos');loadTree();toast(fail.length?'올리지 못한 사진: '+fail.join(', '):files.length+'장을 올렸습니다.')}
-async function uploadPpts(files){if(uploading||!files.length)return;uploading=true;render();const fail=[],id=cur('ppt');
-  for(const x of files){try{if(x.size>30*1024*1024)throw new Error('30MB 초과');await call('uploadPpt',id,{name:x.name,type:x.type,data:await b64(x)})}catch(e){fail.push(x.name+' ('+e.message+')')}}
-  uploading=false;render();await openFolder('ppt');toast(fail.length?'올리지 못한 파일: '+fail.join(', '):files.length+'개를 올렸습니다.')}
+async function uploadPpts(files,k='ppt'){if(uploading||!files.length)return;uploading=true;render();const fail=[],id=cur(k);
+  for(const x of files){try{if(x.size>50*1024*1024)throw new Error('50MB 초과');await call('uploadPpt',id,{name:x.name,type:x.type,data:await b64(x)},k)}catch(e){fail.push(x.name+' ('+e.message+')')}}
+  uploading=false;render();await openFolder(k);toast(fail.length?'올리지 못한 파일: '+fail.join(', '):files.length+'개를 올렸습니다.')}
 async function makeFilesFolder(name){name=name.trim();if(!name)return toast('폴더 이름을 입력해 주세요.');
   try{await call('createFolder',cur('files')||'',name,'files');await openFolder('files');toast(`'${name}' 폴더를 만들었습니다.`);render()}catch(e){toast(e.message)}}
 async function removeFilesFolder(f){try{await call('deleteFolder',f.id,'files');toast(`'${f.name}' 폴더를 삭제했습니다.`);await openFolder('files');render()}catch(e){toast(e.message)}}
-async function removePpt(f){try{await call('deletePpt',f.id);toast(`'${f.name}'을(를) 삭제했습니다.`);await openFolder('ppt')}catch(e){toast(e.message)}}
+async function removePpt(f,k='ppt'){try{await call('deletePpt',f.id,k);toast(`'${f.name}'을(를) 삭제했습니다.`);await openFolder(k)}catch(e){toast(e.message)}}
 function folderView(k){const S=drive[k],l=S.list[cur(k)],out=[];
   if(k==='photos'&&ed('photos')){const w0=uploadTarget===null?cur('photos'):uploadTarget,want=tree.some(t=>t.id===w0)?w0:'',target=folderPick(want,id=>{uploadTarget=id;fpOpen=false;render()});
     const orig=el('input',{type:'checkbox'}),f=el('input',{type:'file',accept:'image/*',multiple:true,disabled:uploading,onchange:()=>uploadPhotos([...f.files],orig.checked,want)}),nm=el('input',{type:'text',placeholder:'새 활동 폴더 이름 (예: 2027 여름성경학교)',maxLength:60,'aria-label':'새 폴더 이름'});
     out.push(card(h2('photo','사진 올리기'),el('div',{className:'fld'},el('span',{className:'muted'},'① 활동 폴더 선택'),target),el('div',{className:'row'},el('div',{className:'grow'},nm),btn('+ 폴더 만들기',()=>newFolder(nm.value,want))),el('div',{className:'fld'},el('span',{className:'muted'},'② 사진 선택 (여러 장 가능)'),pick(f,'사진 선택하기','photo')),el('label',{className:'row chk'},orig,el('span',{className:'muted'},'원본 화질로 올리기'))))}
   if(k==='files'&&ed('files')){const nm=el('input',{type:'text',placeholder:'새 폴더 이름',maxLength:60,'aria-label':'새 폴더 이름'});
     out.push(card(h2('folder','폴더 만들기'),muted((S.path.at(-1)?`'${S.path.at(-1).name}' 안에`:'자료실 맨 위에')+' 만들어집니다.'),el('div',{className:'row'},el('div',{className:'grow'},nm),btn('+ 폴더 만들기',()=>makeFilesFolder(nm.value),'primary'))))}
-  if(k==='ppt'&&ed('ppt')){const f=el('input',{type:'file',multiple:true,disabled:uploading,onchange:()=>uploadPpts([...f.files])});
-    out.push(card(h2('slides','PPT 올리기'),pick(f,'파일 선택하기','file')))}
+  if((k==='ppt'||k==='files')&&ed(k)){const f=el('input',{type:'file',multiple:true,disabled:uploading,onchange:()=>uploadPpts([...f.files],k)});
+    out.push(card(h2(k==='ppt'?'slides':'folder',k==='ppt'?'PPT 올리기':'자료 올리기'),pick(f,'파일 선택하기','file')))}
   if(S.path.length)out.push(btn('‹ 상위 폴더 ('+S.path.at(-1).name+')',()=>{S.path.pop();uploadTarget=null;render();openFolder(k)}));
   if(!l)return out;
   if(k==='photos'&&l.folders.length)out.push(el('h3',{className:'group'},'활동 앨범',el('span',{className:'muted'},l.folders.length+'개')));
@@ -609,7 +609,7 @@ function folderView(k){const S=drive[k],l=S.list[cur(k)],out=[];
     return el('div',{className:'album'},face,el('b',{className:'aname'},f.name),ed('photos')?twice('앨범 삭제',()=>removeFolder(f)):null)})));
   else l.folders.forEach(f=>{const fr=el('button',{type:'button',className:'frow',onclick:()=>{S.path.push(f);uploadTarget=null;render();openFolder(k)}},el('span',{className:'ftile'},icon('folder')),el('b',{className:'grow'},f.name),el('span',{className:'muted'},'›'));out.push(k==='files'&&ed('files')?el('div',{className:'row',style:'align-items:center'},el('div',{className:'grow'},fr),twice('삭제',()=>removeFilesFolder(f))):fr)});
   if(k==='photos'&&l.folders.length&&l.files.length)out.push(el('h3',{className:'group'},S.path.length?'이 활동의 사진':'분류 없는 사진'));
-  if(k!=='photos')l.files.forEach(f=>{const b=dlBtn(`${f.name} (${f.size>1048576?(f.size/1048576).toFixed(1)+'MB':Math.ceil(f.size/1024)+'KB'})`,()=>fetchFile(k,f.id),'file');out.push(k==='ppt'&&ed('ppt')?el('div',{className:'row'},el('div',{className:'grow'},b),twice('삭제',()=>removePpt(f))):b)});
+  if(k!=='photos')l.files.forEach(f=>{const b=dlBtn(`${f.name} (${f.size>1048576?(f.size/1048576).toFixed(1)+'MB':Math.ceil(f.size/1024)+'KB'})`,()=>fetchFile(k,f.id),'file');out.push((k==='ppt'||k==='files')&&ed(k)?el('div',{className:'row'},el('div',{className:'grow'},b),twice('삭제',()=>removePpt(f,k))):b)});
   else{out.push(el('div',{className:'grid'},l.files.slice(0,S.shown).map(f=>{const b=el('button',{type:'button',className:'tile','aria-label':f.name,onclick:()=>fetchFile(k,f.id)});cget('th:'+f.id).then(t=>b.append(t?el('img',{src:t,alt:f.name}):f.name));return b})));
     if(l.files.length>S.shown)out.push(btn('사진 더 보기',()=>{S.shown+=18;render();loadThumbs()}))}
   if(!l.files.length&&!l.folders.length)out.push(muted('폴더가 비어 있습니다.'));return out}
