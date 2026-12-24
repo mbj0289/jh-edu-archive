@@ -608,30 +608,31 @@ function folderView(k){const S=drive[k],l=S.list[cur(k)],out=[];
   else{out.push(el('div',{className:'grid'},l.files.slice(0,S.shown).map(f=>{const b=el('button',{type:'button',className:'tile','aria-label':f.name,onclick:()=>fetchFile(k,f.id)});cget('th:'+f.id).then(t=>b.append(t?el('img',{src:t,alt:f.name}):f.name));return b})));
     if(l.files.length>S.shown)out.push(btn('사진 더 보기',()=>{S.shown+=18;render();loadThumbs()}))}
   if(!l.files.length&&!l.folders.length)out.push(muted('폴더가 비어 있습니다.'));return out}
-const SHARE_TEXT=()=>{const u=location.origin+location.pathname;return `중흥교회 교육부 앱
+const SHARE_TEXT=()=>{const u=location.origin+location.pathname;return `📱중흥교회 교육부 앱📱
 
-${u}
+🔗 ${u}
 
-[앱 설치 방법]
-▶ 안드로이드 (크롬)
+⭕ 앱 설치 방법
+
+✨ 안드로이드 (크롬)
 1. 위 링크를 크롬으로 엽니다.
 2. 오른쪽 위 ⋮ 메뉴 → "홈 화면에 추가" 또는 "앱 설치"를 누릅니다.
 3. 홈 화면에 생긴 아이콘으로 실행합니다.
 
-▶ 아이폰 (사파리)
+🍎 아이폰 (사파리)
 1. 위 링크를 사파리로 엽니다. (카카오톡 안에서 열렸다면 우측 하단 ⋯ → "다른 브라우저로 열기" → Safari)
 2. 아래 가운데 공유 버튼(네모에 위쪽 화살표)을 누릅니다.
 3. "홈 화면에 추가" → "추가"를 누릅니다.
 4. 홈 화면에 생긴 아이콘으로 실행합니다.
 
-▶ 컴퓨터 (크롬·엣지)
+💻 컴퓨터 (크롬·엣지)
 1. 위 링크를 크롬 또는 엣지로 엽니다.
 2. 주소창 오른쪽 끝의 설치 아이콘(모니터에 아래 화살표)을 누르고 "설치"를 누릅니다.
    (보이지 않으면 오른쪽 위 ⋮ 메뉴 → "저장 및 공유" → "앱으로 설치" / 엣지는 ⋯ → "앱" → "이 사이트를 앱으로 설치")
 3. 바탕화면·시작 메뉴에 생긴 아이콘으로 실행합니다.
    ※ 맥 사파리는 파일 → "Dock에 추가"를 누릅니다.
 
-처음 열면 구글 계정으로 로그인하고, 관리자 승인 후 사용할 수 있습니다.`};
+⚠️처음 열면 구글 계정으로 로그인하고, 관리자 승인 후 사용할 수 있습니다.`};
 let shareOpen=false;
 async function copyShare(){const text=SHARE_TEXT();try{await navigator.clipboard.writeText(text);toast('안내 글을 복사했습니다. 카톡 등에 붙여넣기 하세요.')}catch(e){const t=document.querySelector('#view textarea.sharebox');if(t){t.focus();t.select();try{document.execCommand('copy');toast('안내 글을 복사했습니다.');return}catch(x){}}toast('아래 글을 직접 선택해 복사하세요.')}}
 async function shareApp(){const text=SHARE_TEXT();
