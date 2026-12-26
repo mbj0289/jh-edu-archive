@@ -135,3 +135,8 @@ textarea.sharebox{width:100%;font:14px/1.5 inherit;padding:10px;border:1px solid
 .notice{padding:8px 0;border-top:1px solid var(--line)}.notice:first-of-type{border-top:0}.notice p{margin:4px 0}
 .vnote{background:#f5f7fd;border-radius:10px;padding:8px 10px}.vnote b{font-size:13px}.vnote p{margin:4px 0 0}
 .linkbtn{background:none;border:0;color:#2459d6;font:inherit;font-size:13px;padding:2px 0;text-align:left;text-decoration:underline;width:auto;min-height:0;box-shadow:none}
+
+.pick.dz{border:1.5px dashed var(--line);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:6px;transition:background .15s,border-color .15s}
+.pick.dz.over{background:#eaf0ff;border-color:#2459d6}
+.dzhint{display:none;font-size:13px;color:var(--muted,#6b7390);text-align:center}
+@media (hover:hover) and (pointer:fine){.dzhint{display:block}}

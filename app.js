@@ -90,8 +90,14 @@ function svg(t,a={},...k){const e=document.createElementNS(NS,t);for(const[n,v]o
 const icon=n=>svg('svg',{viewBox:'0 0 24 24',class:'i','aria-hidden':'true'},svg('path',{d:ICON[n]}));
 const card=(...k)=>el('div',{className:'card'},k),ucard=(...k)=>el('div',{className:'card ucard'},k),sec=(i,t)=>el('h3',{className:'sec'},el('i',{},icon(i)),t),muted=t=>el('p',{className:'muted'},t),h2=(i,t)=>el('h2',{},icon(i),t);
 /* 파일 선택: 기본 파일 입력 대신 앱의 다른 버튼과 같은 모양 */
-const pick=(input,text,ic='upload')=>{const nm=el('span',{className:'grow'},text);input.style.display='none';input.addEventListener('change',()=>{if(input.files&&input.files.length)nm.textContent=input.files.length>1?input.files.length+'개 선택됨':input.files[0].name});
-  return el('div',{className:'pick'},el('button',{type:'button',className:'withicon pickbtn',disabled:input.disabled,onclick:()=>input.click()},icon(ic),nm),input)};
+/* 파일 끌어다 놓기(데스크톱): accept 에 맞는 파일만 골라 onFiles 로 넘깁니다 */
+const acceptOk=(f,acc)=>!acc||acc.split(',').map(t=>t.trim().toLowerCase()).filter(Boolean).some(t=>t.startsWith('.')?f.name.toLowerCase().endsWith(t):t.endsWith('/*')?f.type.startsWith(t.slice(0,-1)):f.type===t);
+const dropify=(box,input,onFiles)=>{let n=0;const on=v=>box.classList.toggle('over',v);
+  box.addEventListener('dragenter',e=>{if(input.disabled)return;e.preventDefault();n++;on(true)});box.addEventListener('dragover',e=>{if(input.disabled)return;e.preventDefault();e.dataTransfer.dropEffect='copy'});
+  box.addEventListener('dragleave',()=>{if(--n<=0){n=0;on(false)}});
+  box.addEventListener('drop',e=>{e.preventDefault();n=0;on(false);if(input.disabled)return;const all=[...(e.dataTransfer?.files||[])],ok=all.filter(f=>acceptOk(f,input.accept));if(!ok.length)return toast(all.length?'올릴 수 없는 파일 형식입니다.':'파일을 끌어다 놓아 주세요.');if(ok.length<all.length)toast((all.length-ok.length)+'개는 형식이 맞지 않아 제외했습니다.');onFiles(input.multiple?ok:ok.slice(0,1))})};
+const pick=(input,text,ic='upload',onFiles)=>{const nm=el('span',{className:'grow'},text);input.style.display='none';input.addEventListener('change',()=>{if(input.files&&input.files.length)nm.textContent=input.files.length>1?input.files.length+'개 선택됨':input.files[0].name});
+  const box=el('div',{className:'pick'+(onFiles?' dz':'')},el('button',{type:'button',className:'withicon pickbtn',disabled:input.disabled,onclick:()=>input.click()},icon(ic),nm),input,onFiles?el('span',{className:'dzhint'},'또는 파일을 여기로 끌어다 놓으세요'):null);if(onFiles)dropify(box,input,onFiles);return box};
 let fpOpen=false;
 /* 활동 폴더 선택: 앱 아이콘을 쓰는 목록 */
 function folderPick(want,onpick){const opts=[{id:'',path:'분류 없음 (맨 위)'},...tree],cur=opts.find(o=>o.id===want)||opts[0];
@@ -544,9 +550,9 @@ async function addScores(date,files){if(uploading)return;uploading=true;render()
   uploading=false;render();toast(fail.length?'올리지 못한 파일: '+fail.join(', '):'악보를 올렸습니다.')}
 function scores(){if(scoreDate===null)scoreDate=nextSunday();
   const date=el('input',{type:'date',value:scoreDate,onchange:()=>{if(date.value){scoreDate=date.value;render()}}});
-  const file=el('input',{type:'file',accept:'image/jpeg,image/png',multiple:true,disabled:uploading,onchange:()=>addScores(date.value,file.files)});
+  const file=el('input',{type:'file',accept:'image/jpeg,image/png',multiple:true,disabled:uploading,onchange:()=>addScores(date.value,file.files)}),dropScores=fs=>addScores(date.value,fs);
   const dates=[...new Set(D.scores.map(s=>s.date))].sort().reverse();
-  return[ed('scores')?card(h2('music','악보 올리기'),el('label',{},'예배 날짜',date),el('div',{className:'fld'},el('span',{className:'muted'},'JPG · PNG (여러 장 선택, 파일 이름 순서대로 묶입니다)'),pick(file,'악보 파일 선택하기','music'))):null,
+  return[ed('scores')?card(h2('music','악보 올리기'),el('label',{},'예배 날짜',date),el('div',{className:'fld'},el('span',{className:'muted'},'JPG · PNG (여러 장 선택, 파일 이름 순서대로 묶입니다)'),pick(file,'악보 파일 선택하기','music',dropScores))):null,
     ...dates.map(d=>{const l=sheetsOf(d),pdf=btn('PDF 저장',()=>pdfButton(d,pdf),'primary'),pr=btn('출력',()=>printDay(d,pr));
       return card(el('div',{className:'row'},el('h2',{className:'grow'},nice(d)),muted(l.length+'장')),el('div',{className:'row'},pdf,pr),
         el('div',{className:'atab'},l.map((s,k)=>el('div',{style:'display:flex;flex-direction:column;gap:4px'},el('button',{type:'button',className:'tile','aria-label':s.name,onclick:()=>fetchFile('scores',s.fileId)},lazyImg('scores',s.fileId,s.name)),
@@ -595,11 +601,11 @@ async function removePpt(f,k='ppt'){try{await call('deletePpt',f.id,k);toast(`'$
 function folderView(k){const S=drive[k],l=S.list[cur(k)],out=[];
   if(k==='photos'&&ed('photos')){const w0=uploadTarget===null?cur('photos'):uploadTarget,want=tree.some(t=>t.id===w0)?w0:'',target=folderPick(want,id=>{uploadTarget=id;fpOpen=false;render()});
     const orig=el('input',{type:'checkbox'}),f=el('input',{type:'file',accept:'image/*',multiple:true,disabled:uploading,onchange:()=>uploadPhotos([...f.files],orig.checked,want)}),nm=el('input',{type:'text',placeholder:'새 활동 폴더 이름 (예: 2027 여름성경학교)',maxLength:60,'aria-label':'새 폴더 이름'});
-    out.push(card(h2('photo','사진 올리기'),el('div',{className:'fld'},el('span',{className:'muted'},'① 활동 폴더 선택'),target),el('div',{className:'row'},el('div',{className:'grow'},nm),btn('+ 폴더 만들기',()=>newFolder(nm.value,want))),el('div',{className:'fld'},el('span',{className:'muted'},'② 사진 선택 (여러 장 가능)'),pick(f,'사진 선택하기','photo')),el('label',{className:'row chk'},orig,el('span',{className:'muted'},'원본 화질로 올리기'))))}
+    out.push(card(h2('photo','사진 올리기'),el('div',{className:'fld'},el('span',{className:'muted'},'① 활동 폴더 선택'),target),el('div',{className:'row'},el('div',{className:'grow'},nm),btn('+ 폴더 만들기',()=>newFolder(nm.value,want))),el('div',{className:'fld'},el('span',{className:'muted'},'② 사진 선택 (여러 장 가능)'),pick(f,'사진 선택하기','photo',fs=>uploadPhotos(fs,orig.checked,want))),el('label',{className:'row chk'},orig,el('span',{className:'muted'},'원본 화질로 올리기'))))}
   if(k==='files'&&ed('files')){const nm=el('input',{type:'text',placeholder:'새 폴더 이름',maxLength:60,'aria-label':'새 폴더 이름'});
     out.push(card(h2('folder','폴더 만들기'),muted((S.path.at(-1)?`'${S.path.at(-1).name}' 안에`:'자료실 맨 위에')+' 만들어집니다.'),el('div',{className:'row'},el('div',{className:'grow'},nm),btn('+ 폴더 만들기',()=>makeFilesFolder(nm.value),'primary'))))}
   if((k==='ppt'||k==='files')&&ed(k)){const f=el('input',{type:'file',multiple:true,disabled:uploading,onchange:()=>uploadPpts([...f.files],k)});
-    out.push(card(h2(k==='ppt'?'slides':'folder',k==='ppt'?'PPT 올리기':'자료 올리기'),pick(f,'파일 선택하기','file')))}
+    out.push(card(h2(k==='ppt'?'slides':'folder',k==='ppt'?'PPT 올리기':'자료 올리기'),pick(f,'파일 선택하기','file',fs=>uploadPpts(fs,k))))}
   if(S.path.length)out.push(btn('‹ 상위 폴더 ('+S.path.at(-1).name+')',()=>{S.path.pop();uploadTarget=null;render();openFolder(k)}));
   if(!l)return out;
   if(k==='photos'&&l.folders.length)out.push(el('h3',{className:'group'},'활동 앨범',el('span',{className:'muted'},l.folders.length+'개')));
