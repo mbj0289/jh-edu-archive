@@ -44,7 +44,10 @@ async function api(fn,args,quiet){
     return r.data;
   }finally{if(!quiet&&!--active)$('bar').hidden=true}
 }
-const call=(fn,...a)=>api(fn,[token,...a]);
+/* 서버가 다른 작업 때문에 잠겨 있으면(잠금 시간 초과) 실행 전에 실패하므로 안전하게 몇 번 다시 시도합니다 */
+const isLockErr=e=>/잠금|lock timeout|another process/i.test(String(e&&e.message||e));
+const retryLock=async f=>{for(let i=0;;i++){try{return await f()}catch(e){if(i>=2||!isLockErr(e))throw e;await new Promise(r=>setTimeout(r,2500*(i+1)))}}};
+const call=(fn,...a)=>retryLock(()=>api(fn,[token,...a]));
 let toastTimer;
 function toast(m){$('toast').textContent=m;$('toast').hidden=!m;clearTimeout(toastTimer);if(m)toastTimer=setTimeout(()=>$('toast').hidden=true,6000)}
 const keep=()=>ls.set('jh_data',JSON.stringify(D));
@@ -64,7 +67,7 @@ function change(fn,...a){const op=[fn,a];applyOp(op);outbox.push(op);saveBox();k
 let flushing=false;
 async function flush(){if(flushing||!token)return;flushing=true;let bad=false;
   while(outbox.length&&token){const[fn,a]=outbox[0];
-    try{const r=await api(fn,[token,...a],true);if(r&&r.warn)toast(r.warn);if(['swapPrayers','addPerson','updatePerson','deletePerson'].includes(fn)||((fn==='saveItem'||fn==='deleteItem')&&a[0]==='prayers'))bad=true}
+    try{const r=await retryLock(()=>api(fn,[token,...a],true));if(r&&r.warn)toast(r.warn);if(['swapPrayers','addPerson','updatePerson','deletePerson'].includes(fn)||((fn==='saveItem'||fn==='deleteItem')&&a[0]==='prayers'))bad=true}
     catch(e){if(e.offline){toast('연결이 끊겨 기기에 보관했습니다. 연결되면 자동으로 저장합니다.');break}if(!token)break;toast('저장하지 못했습니다: '+e.message);bad=true}
     outbox.shift();saveBox()}
   flushing=false;if(bad)setTimeout(sync,400)}
@@ -128,12 +131,27 @@ async function getFile(kind,id){const hit=await cget('file:'+id);if(hit)return h
   const r=await call('download',kind,id),f={name:r.name,blob:new Blob([bytesOf(r.data)],{type:r.type})};if(f.blob.size<8e6)cset('file:'+id,f);return f}
 function saveBlob(blob,name){const a=el('a',{href:URL.createObjectURL(blob),download:name});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
 let ready=null; /* 받은 파일: 눌러서 저장 */
-async function fetchFile(kind,id){try{const f=await getFile(kind,id);if(ready)URL.revokeObjectURL(ready.url);ready={...f,kind,id,url:URL.createObjectURL(f.blob),page};render();scrollTo(0,0)}catch(e){toast(e.message)}}
+const isPdf=f=>f.blob?.type==='application/pdf'||/\.pdf$/i.test(f.name||'');
+/* PDF 미리보기: 컴퓨터는 브라우저 기본 뷰어, 폰·태블릿은 pdf.js 로 쪽마다 그려 줍니다 */
+const PDFJS='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf';
+let pdfLib=null;
+const loadPdfJs=()=>pdfLib||(pdfLib=new Promise((ok,no)=>{const sc=document.createElement('script');sc.src=PDFJS+'.min.js';sc.onload=()=>{try{const w=URL.createObjectURL(new Blob([`importScripts("${PDFJS}.worker.min.js")`],{type:'text/javascript'}));window.pdfjsLib.GlobalWorkerOptions.workerSrc=w;ok(window.pdfjsLib)}catch(e){no(e)}};sc.onerror=()=>{pdfLib=null;no(new Error('load'))};document.head.append(sc)}));
+function pdfPreview(r){
+  if(matchMedia('(pointer:fine)').matches)return el('iframe',{className:'pdfview',src:r.url,title:r.name+' 미리보기'});
+  const box=el('div',{className:'pdfpages'},muted('PDF를 불러오는 중…'));
+  (async()=>{try{const lib=await loadPdfJs(),doc=await lib.getDocument({data:new Uint8Array(await r.blob.arrayBuffer())}).promise;box.textContent='';
+    const w=Math.min(box.clientWidth||360,900),dpr=Math.min(devicePixelRatio||1,2);
+    for(let i=1;i<=Math.min(doc.numPages,60);i++){const pg=await doc.getPage(i),vp0=pg.getViewport({scale:1}),sc=w/vp0.width,vp=pg.getViewport({scale:sc*dpr}),cv=el('canvas',{className:'pdfpage','aria-label':i+'쪽'});cv.width=vp.width;cv.height=vp.height;cv.style.width=w+'px';box.append(cv);await pg.render({canvasContext:cv.getContext('2d'),viewport:vp}).promise}
+    if(doc.numPages>60)box.append(muted('앞 60쪽까지만 미리 봅니다. 전체는 저장하거나 새 창에서 열어 주세요.'))}
+  catch(e){box.textContent='';box.append(muted('미리보기를 불러오지 못했습니다. 아래 "새 창에서 열기" 또는 "기기에 저장하기"를 이용해 주세요.'))}})();
+  return box}
+async function fetchFile(kind,id){try{const f=await getFile(kind,id);if(isPdf(f)&&f.blob.type!=='application/pdf')f.blob=new Blob([f.blob],{type:'application/pdf'});if(ready)URL.revokeObjectURL(ready.url);ready={...f,kind,id,url:URL.createObjectURL(f.blob),page};render();scrollTo(0,0)}catch(e){toast(e.message)}}
 function readyCard(){if(!ready||ready.page!==page)return null;const img=/^image\//.test(ready.blob.type),file=new File([ready.blob],ready.name,{type:ready.blob.type});
   return el('div',{className:'card saved'},el('div',{className:'name'},icon('file'),el('span',{className:'grow'},ready.name),el('button',{type:'button',className:'x','aria-label':'닫기',onclick:()=>{ready=null;render()}},icon('close'))),
     (ready.kind==='photos'||ready.kind==='scores')&&ed(ready.kind)?el('div',{className:'row'},twice(ready.kind==='photos'?'이 사진 삭제':'이 악보 삭제',()=>removeReady())):null,
     img?el('img',{src:ready.url,alt:ready.name}):null,
-    el('div',{className:'row'},el('a',{className:'dl',href:ready.url,download:ready.name},icon('download'),'기기에 저장하기'),
+    isPdf(ready)?pdfPreview(ready):null,
+    el('div',{className:'row'},el('a',{className:'dl',href:ready.url,download:ready.name},icon('download'),'기기에 저장하기'),isPdf(ready)?el('a',{className:'dl',href:ready.url,target:'_blank',rel:'noopener'},icon('file'),'새 창에서 열기'):null,
       navigator.canShare?.({files:[file]})?el('button',{type:'button',className:'ghost',onclick:()=>navigator.share({files:[file]}).catch(()=>{})},icon('share'),'공유'):null),
     img?muted('아이폰은 사진을 길게 눌러 사진 앱에 저장할 수도 있습니다.'):null,
     null)}
@@ -182,7 +200,7 @@ const SUB2G={};for(const[g,x]of Object.entries(GROUPS))x.items.forEach(i=>SUB2G[
 const MENU=['home','notices','att','myatt','log','worship','cal','care','members','acct','minutes','files','photos','users','settings'];
 let group=null;
 let page='home',form=null,attType='student',attDate=lastSunday(),filter='',query='',month=today().slice(0,7),day=today(),minuteView='date',minuteKind='';
-function go(p){if(!allowed(p))p='home';page=p;if(p==='users'){USERS=null;usersErr=''}group=SUB2G[p]||(GROUPS[p]?p:null);form=null;uploadTarget=null;ready=null;query='';filter='';toast('');drawer(false);render();scrollTo(0,0);if(drive[p])openFolder(p)}
+function go(p,pop){if(!allowed(p))p='home';if(!pop&&(history.state?.page!==p||history.state?.form))history.pushState({page:p},'','#'+(p==='home'?'':p));page=p;if(p==='users'){USERS=null;usersErr=''}group=SUB2G[p]||(GROUPS[p]?p:null);form=null;uploadTarget=null;ready=null;query='';filter='';toast('');drawer(false);render();scrollTo(0,0);if(drive[p])openFolder(p)}
 function drawer(on){$('side').classList.toggle('open',on);$('shade').hidden=!on}
 $('shade').onclick=()=>drawer(false);
 function navButton([k,[i,t]]){const b=el('button',{type:'button',onclick:()=>go(k)},icon(i),el('span',{},t+(k==='users'&&PEND?` (${PEND})`:'')));if(k===page||k===group)b.setAttribute('aria-current','page');return b}
@@ -462,7 +480,7 @@ const SCHEMA={
  person:{name:'명단',f:[F('dept','학교급 (교사는 비워 두기)','select',{opts:['',...DEPTS]}),F('name','이름','text',{req:1}),F('cls','학년 또는 목장 (예: 2학년)'),F('school','학교 (학생만)'),F('phone','학생 전화번호','tel'),F('parent','학부모 전화번호','tel'),F('address','주소'),F('birth','생년월일 (예: 2012-03-04)'),F('memo','비고')]},
  swap:{name:'순서 바꾸기',f:[]}
 };
-function openForm(n,item){const d={};SCHEMA[n].f.forEach(f=>d[f.k]=f.def||(f.opts?f.opts[0]:''));d.date=n==='prayers'||n==='sermons'?nextSunday():n==='events'?day:today();if(n==='periods'){d.start=today();d.end=add(today(),7)}if(n==='requests'){d.type=reqType;d.who=''}form={n,item:item?{...item}:d};ready=null;render();scrollTo(0,0)}
+function openForm(n,item){history.pushState({page,form:1},'','#'+(page==='home'?'':page));const d={};SCHEMA[n].f.forEach(f=>d[f.k]=f.def||(f.opts?f.opts[0]:''));d.date=n==='prayers'||n==='sermons'?nextSunday():n==='events'?day:today();if(n==='periods'){d.start=today();d.end=add(today(),7)}if(n==='requests'){d.type=reqType;d.who=''}form={n,item:item?{...item}:d};ready=null;render();scrollTo(0,0)}
 function formView(){const{n,item}=form,S=SCHEMA[n],inp={};
   const fields=S.f.map(f=>{const i=f.t==='area'?el('textarea'):f.t==='select'?el('select',{},f.opts.map(o=>el('option',{value:o},o||'선택 안 함'))):el('input',{type:f.t});i.value=item[f.k]||(f.opts?f.opts[0]:'');if(f.req)i.required=true;inp[f.k]=i;return el('label',{},f.l,i)});
   let pass=null,custom=null;
@@ -704,7 +722,9 @@ const VIEWS={notices,acct:acctPage,users:usersPage,worship:()=>landing('worship'
 
 /* ---------- 로그인 ---------- */
 function lock(){token=null;ME=null;USERS=null;ls.set('jh_token',null);ls.set('jh_me',null);ls.set('jh_data',null);ls.set('jh_acct',null);A.data=null;A.fetched=false;A.f=null;A.edit=null;saveBox();D=EMPTY();cclear();urls.clear();for(const k in drive){drive[k].list={};drive[k].path=[]}form=ready=null;page='home';group=null;$('view').replaceChildren();$('app').hidden=true;$('login').hidden=false;initGoogle()}
-function enter(){$('login').hidden=true;$('app').hidden=false;render();sync().then(()=>{render();if(token){if(can('files'))openFolder('files');if(can('ppt'))openFolder('ppt');if(can('photos')){openFolder('photos');loadTree()}}})}
+/* 뒤로가기(안드로이드)·화면 쓸어넘기기(아이폰) = 이전 화면, 새로고침 = 보던 화면 그대로 */
+addEventListener('popstate',e=>{if(!token||$('app').hidden)return;const st=e.state||{};form=null;ready=null;go(PAGES[st.page]?st.page:(PAGES[decodeURIComponent(location.hash.slice(1))]?decodeURIComponent(location.hash.slice(1)):'home'),true)});
+function enter(){$('login').hidden=true;$('app').hidden=false;{const h=decodeURIComponent(location.hash.slice(1));history.replaceState({page:PAGES[h]?h:'home'},'',location.hash);if(PAGES[h]&&h!=='home'&&allowed(h))go(h,true)}render();sync().then(()=>{render();if(token){if(can('files'))openFolder('files');if(can('ppt'))openFolder('ppt');if(can('photos')){openFolder('photos');loadTree()}}})}
 let gReady=false;
 function initGoogle(){const box=$('gbtn');if(!box||!$('login'))return;
   if(!window.GOOGLE_CLIENT_ID){$('loginmsg').textContent='config.js에 구글 클라이언트 ID를 넣어 주세요.';return}

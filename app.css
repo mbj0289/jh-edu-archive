@@ -140,3 +140,6 @@ textarea.sharebox{width:100%;font:14px/1.5 inherit;padding:10px;border:1px solid
 .pick.dz.over{background:#eaf0ff;border-color:#2459d6}
 .dzhint{display:none;font-size:13px;color:var(--muted,#6b7390);text-align:center}
 @media (hover:hover) and (pointer:fine){.dzhint{display:block}}
+.pdfview{width:100%;height:72vh;min-height:420px;border:1px solid var(--line);border-radius:10px;background:#fff}
+.pdfpages{display:flex;flex-direction:column;gap:8px;align-items:center;width:100%}
+.pdfpage{max-width:100%;height:auto!important;border:1px solid var(--line);border-radius:6px;background:#fff}
