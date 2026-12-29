@@ -390,7 +390,7 @@ function classes(){const cl=classList().filter(mineClass);if(cClass&&!cl.include
           el('div',{},el('span',{className:'muted'},'학년'),el('b',{style:'display:block'},grade(s))),el('div',{},el('span',{className:'muted'},'이름'),el('b',{style:'display:block'},s.name)),
           s.type==='teacher'?null:el('div',{},el('span',{className:'muted'},'학교'),el('b',{style:'display:block'},s.school||'-')),
           el('div',{},el('span',{className:'muted'},'학생 전화번호'),el('div',{},telLink('📞',s.phone))),el('div',{},el('span',{className:'muted'},'학부모 전화번호'),el('div',{},telLink('📞',s.parent))),el('div',{style:'grid-column:1/-1'},el('span',{className:'muted'},'주소'),el('div',{},s.address||'-'))),
-        (ed('classes')?btn('수정',()=>openForm('contact',s)):null)))))});
+        (ed('classes')||ed('roster')||(ME?.perms?.classes==='own'&&isMine(s))?btn('수정',()=>openForm('contact',s)):null)))))});
   if(!cl.length)out.push(muted('등록된 학생이 없습니다.'));return out}
 function assignPage(){const ts=people('teacher').filter(t=>t.active!=='0'),cl=classList(),free=cl.filter(c=>!teachersOf(c).length);
   return[free.length?card(el('b',{className:'danger'},'담당 목자(교사)가 없는 목장'),el('div',{className:'names'},free.map(c=>el('span',{},c)))):null,
@@ -696,7 +696,7 @@ function usersPage(){if(USERS===null&&!usersErr)loadUsers();
   out.push(sec('people','사용자 ('+rest.length+'명)'));
   rest.forEach(u=>{const off=u.status==='off',role0=u.role;
     const sels=PERM_ROWS.map(([k,t,viewOnly])=>{const sel=el('select',{'aria-label':u.name+' '+t,disabled:u.admin||off},
-        el('option',{value:''},'권한 없음'),el('option',{value:'view'},k==='att'?'전체 학생 보기':'보기'),k==='att'?el('option',{value:'own'},'전체 학생 보기 + 담당 학생 수정'):null,viewOnly?null:el('option',{value:'edit'},k==='att'?'전체 학생 보기 + 수정':'보기 + 수정'));
+        el('option',{value:''},'권한 없음'),el('option',{value:'view'},k==='att'?'전체 학생 보기':'보기'),k==='att'?el('option',{value:'own'},'전체 학생 보기 + 담당 학생 수정'):k==='classes'?el('option',{value:'own'},'보기 + 담당 학생 수정'):null,viewOnly?null:el('option',{value:'edit'},k==='att'?'전체 학생 보기 + 수정':'보기 + 수정'));
       sel.value=u.admin?(viewOnly?'view':'edit'):(u.perms[k]||'');
       sel.onchange=()=>{if(sel.value)u.perms[k]=sel.value;else delete u.perms[k];saveUser(u,{perms:u.perms})};
       return el('label',k==='att'?{style:'grid-column:1/-1'}:{},t,sel)});
